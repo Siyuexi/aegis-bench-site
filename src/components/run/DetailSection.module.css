@@ -1,2 +1,3 @@
-.section { display: grid; gap: var(--space-3); }
+/* The column keeps to the section's width, so a dropped-down diff scrolls in its own box instead of widening the page. */
+.section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .sectionHead { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding-bottom: var(--space-2); border-bottom: var(--rule-hairline); }

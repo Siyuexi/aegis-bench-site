@@ -4,7 +4,8 @@
 .prose { white-space: pre-wrap; }
 
 .links { display: flex; flex-wrap: wrap; gap: var(--space-5); }
-.output { display: grid; gap: var(--space-5); }
+/* The column keeps to the list's width, so a long path is cut short instead of widening the page. */
+.output { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
 .summary { display: flex; align-items: center; gap: var(--space-4); }
 .total { display: flex; align-items: center; gap: var(--space-1); }
 .summary > a { margin-left: auto; }
