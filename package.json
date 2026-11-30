@@ -9,6 +9,7 @@
     "lint": "oxlint --type-aware --deny-warnings",
     "lint:css": "stylelint \"src/**/*.css\"",
     "check:locale": "node scripts/check-locale.ts",
+    "check:terms": "node scripts/check-terms.ts",
     "check:data": "tsx scripts/check-data.ts",
     "check": "tsc -b && npm run lint && npm run lint:css && npm run check:locale && npm run check:data",
     "preview": "vite preview",

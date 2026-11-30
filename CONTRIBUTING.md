@@ -58,6 +58,7 @@ mock 服务端的作用除了提供演示数据，还在于检验接口设计是
 - 中文页面在根路径，英文页面在 `/en`。
 - 站点支持的语言就是 spec 中 `Locale` 枚举声明的语言。新增语言时先改 spec，类型检查会列出所有需要补齐的地方。
 - 界面文案放在 `src/i18n/zh.ts` 和 `en.ts`，中台的文案放在 `console.zh.ts` 和 `console.en.ts`，由前两者引入。中文文件决定文案结构；`scripts/check-locale.ts` 检查译文和复数形式。
+- 术语以 `src/i18n/glossary.ts` 为准：每个概念在代码里的名字、中英文各用的一个词，以及它漂移过的说法。文案和正文里用到某个概念时，用对照表给的词；对照表里没有的概念，先补进对照表。
 - 名称、简介、标签由接口按 `Accept-Language` 返回对应语言；评测记录（任务原文、轨迹、检查项标题、复核结论）保持产生时的语言。
   - `Accept-Language` 按 HTTP 标准协商，例如 `en-US,en;q=0.9`；
   - 服务端在 `Locale` 中选最匹配的语言，都不匹配时用 zh-CN；
@@ -87,6 +88,8 @@ mock 服务端的作用除了提供演示数据，还在于检验接口设计是
 ## 检查与验证
 
 提交前 `npm run check` 和 `npm run build` 都必须通过；推送到 main 时，Pages 工作流先跑这两项再发布。放在 Hugging Face 上的数据文件另用 `npm run check:data -- --hugging-face` 检查。
+
+改了文案或正文时，再用 `npm run check:terms -- origin/main` 检查新增和改动的行有没有用对照表弃用的说法；未改动的文字不检查。推送到 main 时，Pages 工作流对这次推送新增的文字做同样的检查。
 
 功能改动还要在浏览器中验证：
 1. 运行 `npm run build`，再用 `npx vite preview` 打开生产构建。
