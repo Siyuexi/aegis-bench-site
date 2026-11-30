@@ -1,8 +1,10 @@
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import type { ConsoleTaskDetail, ReferenceFile, TaskGrading } from '../../api/types';
+import { CodeView } from '../../ui/code';
 import { FactList, HintedHeading, Tag } from '../../ui/content';
 import content from '../../ui/content.module.css';
+import { languageOf } from '../../ui/highlight';
 import { InfoHint } from '../../ui/hint';
 import { ArrowIcon } from '../../ui/icons';
 import { formatSize } from './files';
@@ -24,7 +26,7 @@ export function TaskContentTab({ task }: { task: ConsoleTaskDetail }) {
           {task.reportSchema && (
             <>
               <h3 className="t-label">{t('console.task.content.reportSchema')}</h3>
-              <pre className={styles.code}>{task.reportSchema}</pre>
+              <CodeView text={task.reportSchema} language="json" />
             </>
           )}
         </section>
@@ -73,7 +75,7 @@ export function TaskGradingDetail({ grading }: { grading: TaskGrading }) {
                     </span>
                   </summary>
                   <span className="t-mono c-muted">{check.code.path}</span>
-                  <pre className={styles.code}>{check.code.source}</pre>
+                  <CodeView text={check.code.source} language={languageOf(check.code.path)} />
                 </details>
               </li>
             ))}
@@ -107,7 +109,7 @@ export function TaskReferenceFiles({ files }: { files: ReferenceFile[] }) {
                 <InfoHint label={t('ui.about', { subject: t(`console.task.reference.reason.${reason}`) })}>{t(`console.task.reference.note.${reason}`)}</InfoHint>
               </span>
             </summary>
-            {file.text === undefined ? <p className="t-micro c-faint">{t('tasks.binary')}</p> : <pre className={styles.code}>{file.text}</pre>}
+            {file.text === undefined ? <p className="t-micro c-faint">{t('tasks.binary')}</p> : <CodeView text={file.text} language={languageOf(file.path)} />}
           </details>
         </li>
       ))}

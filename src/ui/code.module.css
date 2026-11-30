@@ -1,0 +1,42 @@
+/*
+ * Code in the panel's look. The grammar colours a token with a --shiki-* property; each points at a syntax token, so
+ * both themes colour code from tokens.css.
+ */
+.code {
+  --shiki-foreground: var(--syntax-plain);
+  --shiki-background: var(--bg-panel);
+  --shiki-token-keyword: var(--syntax-keyword);
+  --shiki-token-string: var(--syntax-string);
+  --shiki-token-string-expression: var(--syntax-string);
+  --shiki-token-constant: var(--syntax-number);
+  --shiki-token-parameter: var(--syntax-property);
+  --shiki-token-function: var(--syntax-function);
+  --shiki-token-link: var(--syntax-function);
+  --shiki-token-inserted: var(--syntax-string);
+  --shiki-token-comment: var(--syntax-comment);
+  --shiki-token-punctuation: var(--syntax-punctuation);
+  margin: 0;
+  padding: var(--space-3) 0;
+  border: var(--rule-hairline);
+  border-radius: var(--radius-md);
+  background: var(--bg-panel);
+  color: var(--syntax-plain);
+  font: var(--type-code);
+  font-variant-ligatures: none;
+  white-space: pre;
+  tab-size: 4;
+  /* The box takes the width it is given and scrolls; its longest line never widens the layout around it. */
+  contain: inline-size;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* One column of line numbers as wide as the widest, and one of text, which lets a long line run on to the right. */
+.lines { display: grid; grid-template-columns: auto 1fr; min-width: max-content; }
+.line { display: contents; }
+.number { position: sticky; left: 0; padding: 0 var(--space-3) 0 var(--space-4); background: var(--bg-panel); color: var(--text-faint); text-align: right; user-select: none; }
+.text { padding-right: var(--space-4); }
+
+@media (max-width: 760px) {
+  .code { max-height: var(--code-max-height-narrow); }
+}

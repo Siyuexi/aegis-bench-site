@@ -44,6 +44,8 @@
   --type-micro: 400 12px/1.5 var(--font-text);
   --type-mono: 400 11px/1.5 var(--font-mono);
   --type-code: 400 12px/1.7 var(--font-mono);
+  /* A code box on a narrow screen stops at this height and scrolls inside, so the page around it stays in reach. */
+  --code-max-height-narrow: 60vh;
   --type-bench: 600 21px/1.3 var(--font-text);
   --type-numeric: 500 14px/1.4 var(--font-text);
   /* The landing page's title and section headings grow with the window. */

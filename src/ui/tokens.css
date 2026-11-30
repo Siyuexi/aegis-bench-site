@@ -73,6 +73,14 @@
   --brand-dev-soft: rgb(90 114 181 / 50%);
   --brand-ops-soft: rgb(176 122 69 / 50%);
   --smoke-mist: #8a92a6;
+  --syntax-keyword: var(--data-cat-3);
+  --syntax-string: var(--data-cat-7);
+  --syntax-number: var(--data-cat-2);
+  --syntax-property: var(--data-cat-1);
+  --syntax-function: var(--data-cat-4);
+  --syntax-comment: var(--text-faint);
+  --syntax-punctuation: var(--text-muted);
+  --syntax-plain: var(--text-main);
 }
 
 :root[data-theme="dark"] {
@@ -126,4 +134,12 @@
   --brand-dev-soft: rgb(163 182 230 / 50%);
   --brand-ops-soft: rgb(226 184 146 / 50%);
   --smoke-mist: #eef0f5;
+  --syntax-keyword: var(--data-cat-3);
+  --syntax-string: var(--data-cat-7);
+  --syntax-number: var(--data-cat-2);
+  --syntax-property: var(--data-cat-1);
+  --syntax-function: var(--data-cat-4);
+  --syntax-comment: var(--text-faint);
+  --syntax-punctuation: var(--text-muted);
+  --syntax-plain: var(--text-main);
 }

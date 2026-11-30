@@ -45,6 +45,7 @@
     "react-i18next": "^18.0.3",
     "react-router-dom": "^7.18.6",
     "remark-parse": "^11.0.0",
+    "shiki": "^4.6.0",
     "three": "^0.187.0",
     "unified": "^11.0.5",
     "yaml": "^2.9.1",

@@ -34,7 +34,6 @@
 /* A tag explains itself on hover, so it takes the pointer though it sits in a row that opens. */
 .tag { display: inline-flex; }
 .lines { white-space: pre-line; }
-.text { font: var(--type-code); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 760px) {
   .browser { display: block; border: 0; border-radius: 0; overflow: visible; }

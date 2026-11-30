@@ -4,9 +4,11 @@ import type { RunDetail } from '../../api/types';
 import { useLocale } from '../../i18n/localeContext';
 import { groupedNumber } from '../../i18n/locales';
 import { INSTRUCTION_PATH } from '../../routes/site';
+import { CodeView } from '../../ui/code';
 import { FactList } from '../../ui/content';
 import content from '../../ui/content.module.css';
 import { TextLink } from '../../ui/controls';
+import { languageOf } from '../../ui/highlight';
 import { InfoHint } from '../../ui/hint';
 import table from '../../ui/table.module.css';
 import { VendorBadge } from '../model/ModelBadge';
@@ -65,7 +67,7 @@ export function InputTab({ run, filePath }: { run: RunDetail; filePath: TaskFile
       <DetailSection title={t('runs.input.instruction')} about={t('runs.input.note')} aside={t('runs.input.instructionSource')}>
         <div className={content.panel}>
           <p className={clsx(styles.prose, 't-body')}>{input.instruction}</p>
-          {input.reportSchema && <pre className={clsx(styles.code, 't-mono c-muted')}>{input.reportSchema}</pre>}
+          {input.reportSchema && <CodeView text={input.reportSchema} language="json" />}
         </div>
         <TextLink className="t-micro" to={filePath(INSTRUCTION_PATH)}>{t('tasks.viewFile')}</TextLink>
       </DetailSection>
@@ -130,7 +132,7 @@ export function GradingTab({ run, filePath, check, onCheck }: { run: RunDetail; 
                   {item.code && (
                     <>
                       <TextLink className="t-mono" to={filePath(item.code.path)}>{item.code.path}</TextLink>
-                      <pre className={clsx(content.panel, styles.code, 't-mono c-muted')}>{item.code.source}</pre>
+                      <CodeView text={item.code.source} language={languageOf(item.code.path)} />
                     </>
                   )}
                   {!item.code && !item.rubric && <p className="t-micro c-faint">{t('runs.grading.codeInPackage')}</p>}

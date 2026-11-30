@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MAX_COMPARED_RUNS, combinationKey } from '../../api/constraints';
 import type { CombinationRuns, ComparedRun, TaskComparison } from '../../api/types';
 import { LIST_SEPARATOR, MAX_PANEL_TRAJECTORIES, type ComparisonIntents, type ComparisonView } from '../../routes/comparison';
+import { CodeView } from '../../ui/code';
 import { Loading } from '../../ui/content';
 import { IconButton, SmallPill, TextLink } from '../../ui/controls';
 import { Hint, InfoHint } from '../../ui/hint';
@@ -42,7 +43,7 @@ export function TaskInput({ instruction, reportSchema }: { instruction: string; 
         </TextLink>
       </header>
       <p className={clsx(styles.instruction, !whole && styles.clamped)}>{instruction}</p>
-      {whole && reportSchema && <pre className={styles.schema}>{reportSchema}</pre>}
+      {whole && reportSchema && <CodeView className={styles.schema} text={reportSchema} language="json" />}
     </section>
   );
 }

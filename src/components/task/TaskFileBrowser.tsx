@@ -3,9 +3,10 @@ import { Suspense, useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FileTag, TableRowPage, TableRowQuery, TaskFile } from '../../api/types';
 import type { TableReadingView } from '../../routes/tables';
+import { CodeView } from '../../ui/code';
 import { Loading, Tag } from '../../ui/content';
-import content from '../../ui/content.module.css';
 import { ChevronIcon, MoreButton } from '../../ui/controls';
+import { languageOf } from '../../ui/highlight';
 import { Hint, InfoHint } from '../../ui/hint';
 import { HuggingFaceBoundary, HuggingFaceLink } from '../run/HuggingFace';
 import { directoriesHolding, formatSize, nameOf, type BrowsedEntry, type DirectoryPages } from './files';
@@ -144,20 +145,20 @@ export function FileTags({ tags }: { tags: FileTag[] }) {
   ));
 }
 
-/** A file as it is, with its tags, size and type: its text, of which a long file shows its start, or its table. */
+/** A file as it is, with its tags and size: its text, numbered and coloured by its language, of which a long file shows its start, or its table. */
 export function FileView({ source, path, reading, addressOf }: { source: TaskFileSource; path: string; reading: TableReadingView; addressOf: TaskFileAddress }) {
   const { t } = useTranslation();
   const file = source.useFile(path);
-  const kind = file.table ? `${t('tasks.asTable')} · ${t('tasks.tableSize', { rows: file.table.rows.toLocaleString(), columns: file.table.columns.length })}` : file.mediaType;
+  const kind = file.table ? `${t('tasks.asTable')} · ${t('tasks.tableSize', { rows: file.table.rows.toLocaleString(), columns: file.table.columns.length })}` : undefined;
   return (
     <div className={styles.file}>
       <header className={styles.fileHead}>
         <span className={styles.filePath}><span className="t-mono">{file.path}</span><FileTags tags={file.tags} /></span>
-        <span className={clsx(styles.fileKind, 't-micro c-faint')}>{formatSize(file.size)} · {kind}</span>
+        <span className={clsx(styles.fileKind, 't-micro c-faint')}>{formatSize(file.size)}{kind && ` · ${kind}`}</span>
       </header>
       {file.truncated && <p className="t-micro c-faint">{t('tasks.truncated')}</p>}
       {file.table && <TableFile source={source} path={file.path} table={file.table} reading={reading} addressOf={addressOf} />}
-      {!file.table && (file.text === undefined ? <p className="t-small c-faint">{t('tasks.binary')}</p> : <pre className={clsx(content.panel, styles.text)}>{file.text}</pre>)}
+      {!file.table && (file.text === undefined ? <p className="t-small c-faint">{t('tasks.binary')}</p> : <CodeView text={file.text} language={languageOf(file.path)} />)}
     </div>
   );
 }

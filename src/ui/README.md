@@ -16,6 +16,7 @@
 | `content.tsx` | 标签、带说明的标题、分区标题、事实列表、关键数字、加载提示 |
 | `hint.tsx` | 悬浮说明：说明文字和标记的细节不直接写在页面上，悬停或聚焦时才显示 |
 | `legend.tsx` | 图例：说明一部分内容里各个标记的含义，收在工具条末尾的按钮里，读者第一次见到时自己打开一次 |
+| `code.tsx`、`highlight.ts` | 源码：按文件名选语法、带行号、按开发者视角着色的代码框，以及给其他组件复用的逐行着色 |
 | `resizer.tsx`、`storedSize.ts` | 读者自己调宽度的分栏：栏间的拖动条，以及记在浏览器里的宽度 |
 | `fullscreen.ts` | 工具型页面的全屏开关 |
 | `table.module.css` | 数据表的行与表头 |
@@ -100,6 +101,7 @@
 | 状态 | `--accent-success`、`--accent-warning`、`--ink-warn` 及对应的 `*-soft` 底色 | 只表示真实的状态：通过、失败或告警、需要留意 |
 | 焦点 | `--accent-brand` | 焦点环 |
 | 数据 | `--data-*`、`--replay-*` | 图表系列、轨迹步骤的类别；模型厂商的颜色由数据给出（`catalog.json` 的 `vendors`） |
+| 语法 | `--syntax-keyword`、`--syntax-string`、`--syntax-number`、`--syntax-property`、`--syntax-function`、`--syntax-comment`、`--syntax-punctuation`、`--syntax-plain` | 源码着色：关键字、字符串、数字与常量、属性与参数、函数、注释、标点、其余文字；引用分类色和文字色，不另设颜色 |
 
 循环两半的颜色不用来表示状态，状态色也不用于装饰。
 
@@ -165,7 +167,8 @@
 | `StatTile`、`StatTiles` | 页面的关键数字：名称（计数口径收在名称旁的 ⓘ 里）、数字和一行相关的数字，例如未计入的次数；一组自动换行 |
 | `Loading` | 加载中的提示 |
 | `Hint` | 基于 Radix Tooltip。把任意可聚焦的元素变成触发器，悬停或聚焦时在旁边弹出玻璃卡片，显示说明或标记的细节；整站由 `HintProvider` 共享延迟。卡片的玻璃样式和出现方式是 `hint.module.css` 的 `.popover`，下拉面板、账号菜单、首页的选择器、图例卡片等其他弹层也用它，自己定层级、尺寸和内边距（圆角用 `--popover-radius` 改），不再各写一份玻璃和进场动画 |
-| `content.module.css` 的 `.panel` | 凸起的面板表面：用于引用的文字、代码、结论和成块的内容，`--bg-panel` 底、发丝线边框、中等圆角；各处直接取这个类，不是组件 |
+| `content.module.css` 的 `.panel` | 凸起的面板表面：用于引用的文字、结论和成块的内容，`--bg-panel` 底、发丝线边框、中等圆角；各处直接取这个类，不是组件。代码不用它，用 `CodeView` |
+| `CodeView`、`CodeBox`、`LineText` | 源码按开发者视角显示：`CodeView` 给出带行号的代码框，语言由 `highlight.ts` 的 `languageOf` 按文件名（扩展名，或 `Dockerfile` 这类整个文件名）选出，认不出的显示为纯文本；Markdown 也只着色、不排版。颜色是 `--syntax-*`，关掉连字，按敲入的原字符显示。框在自己里面横向、纵向滚动，长行不折行；窄屏下高度不超过 `--code-max-height-narrow`。语法在第一次显示某种语言时才加载，加载完之前先显示纯文本。补丁这类自己排行的视图用 `CodeBox` 和 `LineText`，由 `useHighlightedLines` 取得逐行的着色 |
 | `InfoHint` | 一个小的圆形 ⓘ 按钮，悬停时说明旁边的内容；页面上的解释性小字一律收进它 |
 | `Legend`、`LegendGroup`、`LegendRow` | 图例：放在所说明内容的工具条末尾，是带 `LegendIcon` 的安静圆形图标按钮，读屏名称取 `ui.legend`；点击后在旁边打开玻璃卡片（`hint.module.css` 的 `.popover`），标题「图例」下是几组标记，每组一行标题，下面每行左边一栏画出页面上的标记，右边写它的含义。读者第一次打开带某种图例的页面时，按钮进入视野后卡片自己打开一次，底部带「已了解」按钮；点这个按钮、点卡片外面或按 Esc 都算已看过，由浏览器按调用方给的键（`storageKey`）记住，以后只在点击时打开，不再带底部按钮。是否看过是读者自己的记录，不写进地址；同一页面上有几个同一种图例时，只有一个会自己打开。卡片浮在页面之上，取按钮所在容器的 `data-half`，标记照样用这一半的颜色 |
 | `ResizeHandle`、`useStoredSize` | 两栏之间的拖动条：拖动或用左右方向键调整一侧栏的宽度，双击恢复默认；悬停、拖动和聚焦时显出一条线。宽度是读者的偏好，由 `useStoredSize` 记在浏览器里，不写进地址，并限制在上下限之间 |

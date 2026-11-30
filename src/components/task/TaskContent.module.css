@@ -2,7 +2,6 @@
 .main, .aside, .section { display: grid; gap: var(--space-4); align-content: start; }
 .panel { gap: var(--space-3); padding: var(--space-5); }
 .prose { white-space: pre-wrap; }
-.code { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--bg-muted); font: var(--type-code); white-space: pre-wrap; overflow-wrap: anywhere; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .chip { padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--bg-muted); }
 .points > li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-top: var(--rule-hairline); }

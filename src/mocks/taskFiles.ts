@@ -10,17 +10,6 @@ import { tableShapeOf } from './tables';
  * table is described by its table rather than served as text.
  */
 
-const MEDIA_TYPES: Record<string, string> = {
-  md: 'text/markdown', toml: 'application/toml', sh: 'application/x-sh', py: 'text/x-python', yaml: 'application/yaml',
-  json: 'application/json', txt: 'text/plain', patch: 'text/x-diff', parquet: 'application/vnd.apache.parquet', native: 'application/octet-stream',
-};
-
-/** The media type a file's extension gives it; any other file is plain text, since every task file not read as a table is served as text. */
-export function mediaTypeOf(path: string): string {
-  const name = path.slice(path.lastIndexOf('/') + 1);
-  return MEDIA_TYPES[name.slice(name.lastIndexOf('.') + 1)] ?? 'text/plain';
-}
-
 /** Why everything under a directory is withheld, when every file there is withheld for the same reason. */
 export function withheldUnder(files: TaskFileRecord[], directory: string): WithheldReason | undefined {
   const reasons = new Set(files.filter(file => file.path.startsWith(`${directory}/`)).map(file => file.withheld));
@@ -86,7 +75,7 @@ export function directoryEntriesOf(files: TaskFileRecord[], directory: string, t
 /** A task's file as the API serves it: its text cut where it passes the limit, or its table. */
 export async function taskFileOf(benchmarkId: string, task: TaskRecord, file: TaskFileRecord, locale: Locale): Promise<TaskFile> {
   const { record } = benchmarkOf(benchmarkId);
-  const described = { path: file.path, mediaType: mediaTypeOf(file.path), tags: fileTagsOf(benchmarkId, task, file.path, locale) };
+  const described = { path: file.path, tags: fileTagsOf(benchmarkId, task, file.path, locale) };
   if (file.table) {
     return { ...described, size: file.size, truncated: false, table: await tableShapeOf(record, file.path, file.table) };
   }

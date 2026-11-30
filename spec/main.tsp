@@ -299,14 +299,15 @@ model TaskEntryPage is Page<TaskEntry>;
 /** The most text of a file a response carries: its first 256 KiB. */
 const MAX_FILE_TEXT_LENGTH = 262144;
 
-/** A published file of a task's Harbor directory; no response carries more than its first 256 KiB of text. */
+/**
+ * A published file of a task's Harbor directory; no response carries more than its first 256 KiB of text. Its path
+ * names its kind, as a file's extension does in an editor.
+ */
 model TaskFile {
   path: string;
 
   /** Bytes in the whole file */
   size: int32;
-
-  mediaType: string;
 
   /** The file's text, cut at its first 256 KiB; absent for a binary file */
   @maxLength(MAX_FILE_TEXT_LENGTH)
