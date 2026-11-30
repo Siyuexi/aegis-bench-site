@@ -43,6 +43,8 @@ export const zh = {
     clearScope: '取消限定：{{name}}',
     legend: '图例',
     legendSeen: '已了解',
+    addedLine: '新增的行',
+    removedLine: '删除的行',
   },
   landing: {
     updated: '最近更新：{{date, datetime}} · 第 3 版',

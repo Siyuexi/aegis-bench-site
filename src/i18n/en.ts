@@ -43,6 +43,8 @@ export const en: Messages = {
     clearScope: 'Clear: {{name}}',
     legend: 'Legend',
     legendSeen: 'Understood',
+    addedLine: 'Added line',
+    removedLine: 'Removed line',
   },
   landing: {
     updated: 'Updated {{date, datetime}} · Edition 3',

@@ -31,8 +31,11 @@
   overscroll-behavior: contain;
 }
 
-/* One column of line numbers as wide as the widest, and one of text, which lets a long line run on to the right. */
-.lines { display: grid; grid-template-columns: auto 1fr; min-width: max-content; }
+/*
+ * One column of line numbers as wide as the widest, and one of text, which lets a long line run on to the right. A
+ * view that lays out its own columns, such as a diff, gives them as --code-columns.
+ */
+.lines { display: grid; grid-template-columns: var(--code-columns, auto 1fr); min-width: max-content; }
 .line { display: contents; }
 .number { position: sticky; left: 0; padding: 0 var(--space-3) 0 var(--space-4); background: var(--bg-panel); color: var(--text-faint); text-align: right; user-select: none; }
 .text { padding-right: var(--space-4); }

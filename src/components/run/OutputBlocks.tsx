@@ -3,8 +3,9 @@ import type { RunDetail } from '../../api/types';
 import content from '../../ui/content.module.css';
 import { TextLink } from '../../ui/controls';
 import { ArrowIcon } from '../../ui/icons';
+import { PatchView } from '../../ui/patch';
+import { ChangeSize } from './ChangeSize';
 import { DetailSection } from './DetailSection';
-import { ChangeSize, Diff } from './Diff';
 import styles from './OutputBlocks.module.css';
 
 /** A block's part of a run's output tab: the run, and the trajectory to open at a step the block points to. */
@@ -29,7 +30,7 @@ export function SubmittedFiles({ run }: OutputBlockProps) {
                 <span className="t-mono">{file.path}</span>
                 <ChangeSize additions={file.additions} deletions={file.deletions} />
               </summary>
-              {file.patch ? <Diff lines={file.patch} /> : <p className="t-micro c-faint">{t('runs.output.fullPatch')}</p>}
+              {file.patch ? <PatchView text={file.patch.join('\n')} path={file.path} /> : <p className="t-micro c-faint">{t('runs.output.fullPatch')}</p>}
             </details>
           </li>
         ))}

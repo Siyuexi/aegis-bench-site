@@ -3,7 +3,8 @@ import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ComparedCheck, RunCheckVerdict, RunFileChange, TaskComparison } from '../../api/types';
 import { TextLink, ToggleChip } from '../../ui/controls';
-import { ChangeSize, Diff } from '../run/Diff';
+import { PatchView } from '../../ui/patch';
+import { ChangeSize } from '../run/ChangeSize';
 import { OutcomeText } from '../run/Outcome';
 import { numeralOf, rowKeyOf, type BlockProps } from './comparison';
 import { BlockHead, Cell, ExpansionRow, ItemRow } from './ComparisonTable';
@@ -57,7 +58,7 @@ export function FileChanges({ comparison, expanded, onExpand }: BlockProps) {
             </ItemRow>
             {open && (
               <ExpansionRow>
-                {runs.map(run => <ChangeDiff key={run.id} comparison={comparison} change={file.changes.find(candidate => candidate.runId === run.id)} />)}
+                {runs.map(run => <ChangeDiff key={run.id} comparison={comparison} path={file.path} change={file.changes.find(candidate => candidate.runId === run.id)} />)}
               </ExpansionRow>
             )}
           </Fragment>
@@ -74,7 +75,7 @@ export function SameAsTag({ numeral }: { numeral: string }) {
 }
 
 /** A run's diff of a file; a change an earlier run made the same way is not repeated. */
-export function ChangeDiff({ comparison, change }: { comparison: TaskComparison; change: RunFileChange | undefined }) {
+export function ChangeDiff({ comparison, path, change }: { comparison: TaskComparison; path: string; change: RunFileChange | undefined }) {
   const { t } = useTranslation();
   if (!change) {
     return <Cell tone="empty"><span className="t-small">{t('compare.unchanged')}</span></Cell>;
@@ -82,7 +83,7 @@ export function ChangeDiff({ comparison, change }: { comparison: TaskComparison;
   if (change.sameAs) {
     return <Cell><span className="t-small c-muted">{t('compare.sameDiff', { run: numeralOf(comparison, change.sameAs) })}</span></Cell>;
   }
-  return <Cell>{change.patch && <Diff lines={change.patch} />}</Cell>;
+  return <Cell>{change.patch && <PatchView text={change.patch.join('\n')} path={path} />}</Cell>;
 }
 
 /** A run's verdict on a check; one the run was not graded on says so. */

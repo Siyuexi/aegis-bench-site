@@ -3,11 +3,10 @@ import { Suspense, useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FileTag, TableRowPage, TableRowQuery, TaskFile } from '../../api/types';
 import type { TableReadingView } from '../../routes/tables';
-import { CodeView } from '../../ui/code';
 import { Loading, Tag } from '../../ui/content';
 import { ChevronIcon, MoreButton } from '../../ui/controls';
-import { languageOf } from '../../ui/highlight';
 import { Hint, InfoHint } from '../../ui/hint';
+import { SourceFile } from '../../ui/source';
 import { HuggingFaceBoundary, HuggingFaceLink } from '../run/HuggingFace';
 import { directoriesHolding, formatSize, nameOf, type BrowsedEntry, type DirectoryPages } from './files';
 import { TableFile } from './TableFile';
@@ -158,7 +157,7 @@ export function FileView({ source, path, reading, addressOf }: { source: TaskFil
       </header>
       {file.truncated && <p className="t-micro c-faint">{t('tasks.truncated')}</p>}
       {file.table && <TableFile source={source} path={file.path} table={file.table} reading={reading} addressOf={addressOf} />}
-      {!file.table && (file.text === undefined ? <p className="t-small c-faint">{t('tasks.binary')}</p> : <CodeView text={file.text} language={languageOf(file.path)} />)}
+      {!file.table && (file.text === undefined ? <p className="t-small c-faint">{t('tasks.binary')}</p> : <SourceFile path={file.path} text={file.text} />)}
     </div>
   );
 }

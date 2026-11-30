@@ -1,0 +1,17 @@
+/*
+ * A diff in the code box: two columns of line numbers, one for the plus or minus, and the code. Every row spans the
+ * columns, so an added or removed line is tinted from edge to edge.
+ */
+.patch { --code-columns: auto auto auto 1fr; }
+.row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.row[data-kind="add"] { background: var(--bg-success-soft); }
+.row[data-kind="remove"] { background: var(--bg-warning-soft); }
+.row[data-kind="hunk"] { background: var(--bg-info-soft); color: var(--text-muted); }
+.row[data-kind="header"], .row[data-kind="note"] { color: var(--text-faint); }
+.whole { grid-column: 4; padding-right: var(--space-4); }
+.number { padding: 0 0 0 var(--space-4); color: var(--text-faint); text-align: right; user-select: none; }
+.mark { display: grid; place-items: center; width: var(--space-6); }
+.mark svg { width: var(--icon-small); height: var(--icon-small); }
+.row[data-kind="add"] .mark { color: var(--accent-success); }
+.row[data-kind="remove"] .mark { color: var(--accent-warning); }
+.text { padding-right: var(--space-4); }

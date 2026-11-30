@@ -7,6 +7,7 @@ import content from '../../ui/content.module.css';
 import { languageOf } from '../../ui/highlight';
 import { InfoHint } from '../../ui/hint';
 import { ArrowIcon } from '../../ui/icons';
+import { SourceFile } from '../../ui/source';
 import { formatSize } from './files';
 import styles from './TaskContent.module.css';
 
@@ -109,7 +110,7 @@ export function TaskReferenceFiles({ files }: { files: ReferenceFile[] }) {
                 <InfoHint label={t('ui.about', { subject: t(`console.task.reference.reason.${reason}`) })}>{t(`console.task.reference.note.${reason}`)}</InfoHint>
               </span>
             </summary>
-            {file.text === undefined ? <p className="t-micro c-faint">{t('tasks.binary')}</p> : <CodeView text={file.text} language={languageOf(file.path)} />}
+            {file.text === undefined ? <p className="t-micro c-faint">{t('tasks.binary')}</p> : <SourceFile path={file.path} text={file.text} />}
           </details>
         </li>
       ))}

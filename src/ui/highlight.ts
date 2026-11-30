@@ -11,8 +11,11 @@ import { bundledLanguages, bundledLanguagesInfo, type BundledLanguage } from 'sh
 /** Files whose language their whole name gives, not an extension. */
 const LANGUAGE_BY_NAME: Record<string, BundledLanguage> = { Dockerfile: 'docker', Makefile: 'make' };
 
-/** Every name and alias the grammars answer to, as a file extension would give it. */
-const LANGUAGE_BY_EXTENSION = new Map(bundledLanguagesInfo.flatMap(info => [info.id, ...(info.aliases ?? [])].map(name => [name, info.id as BundledLanguage])));
+/** Every name and alias the grammars answer to, as a file extension would give it, and the extensions they do not name. */
+const LANGUAGE_BY_EXTENSION = new Map<string, BundledLanguage>([
+  ...bundledLanguagesInfo.flatMap(info => [info.id, ...(info.aliases ?? [])].map(name => [name, info.id as BundledLanguage] as const)),
+  ['patch', 'diff'],
+]);
 
 /** The language a file's name gives it, or none for a name no grammar knows, which shows as plain text. */
 export function languageOf(path: string): BundledLanguage | undefined {
