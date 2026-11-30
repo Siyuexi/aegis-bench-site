@@ -69,6 +69,10 @@
 /* The node open in the panel is outlined in the text colour, as the lifecycle map marks its current node, so it never looks like the focus ring. */
 .node:has(> [aria-pressed="true"]) { outline: var(--size-border-thick) solid var(--text-main); outline-offset: var(--space-px); }
 .canvas .leaving { pointer-events: none; animation: fade-out var(--beat-out) var(--ease-out) forwards; }
+/* A fold group is a button around its pill; hovering brightens the pill's words. */
+.foldGroup { display: flex; padding: 0; border: 0; background: none; cursor: pointer; }
+.foldGroup > span { transition: color var(--duration-fast) var(--ease-out); }
+.foldGroup:hover > span { color: var(--text-main); }
 
 /* The cursor glides from node to node with the nodes' beat as the run's attention moves; it dims while the step touches nothing drawn. */
 .cursor {

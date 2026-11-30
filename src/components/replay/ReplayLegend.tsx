@@ -6,6 +6,7 @@ import type { ReplayViewMode } from '../../routes/consoleReplay';
 import { Legend, LegendGroup, LegendRow } from '../../ui/legend';
 import { ChangeBadge } from './ChangeBadge';
 import { CHANGE_MARKS, type NodeMark } from './frame';
+import { FoldGroupMark } from './FoldGroup';
 import canvas from './ReplayCanvas.module.css';
 import marks from './marks.module.css';
 import styles from './ReplayLegend.module.css';
@@ -29,6 +30,9 @@ const LINE_SAMPLES = [
 
 /** The counts a layer shows, each under the word the count is shown with. */
 const LEGEND_COUNTS = ['visited', 'seen'] as const;
+
+/** The fold group the legend draws, holding some of each touch. */
+const FOLD_GROUP_SAMPLE = { read: 8, write: 1, seen: 3 };
 
 /** A node's box as the canvas marks it, by what the run did to it so far and what the current step does. */
 export function NodeSample({ mark, current }: { mark: NodeMark; current?: TouchKind }) {
@@ -54,6 +58,7 @@ export function ReplayLegend({ storageKey, view }: { storageKey: string; view: R
           </LegendRow>
         ))}
         {OTHER_MARKS[view].map(mark => <LegendRow key={mark} mark={<NodeSample mark={mark} />}>{t(`console.replay.legend.node.${mark}`)}</LegendRow>)}
+        {view === 'footprint' && <LegendRow mark={<span className={styles.group}><FoldGroupMark counts={FOLD_GROUP_SAMPLE} /></span>}>{t('console.replay.legend.foldGroup')}</LegendRow>}
       </LegendGroup>
       <LegendGroup caption={t('console.replay.legend.lines')}>
         {LINE_SAMPLES.map(({ line, d }) => (

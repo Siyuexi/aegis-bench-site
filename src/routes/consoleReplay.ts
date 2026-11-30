@@ -21,14 +21,16 @@ export const PANEL_SCOPES = ['seen', 'whole'] as const;
 export type PanelScope = (typeof PANEL_SCOPES)[number];
 
 /**
- * A replay's state in its address: the step it shows, the view, the layers the reader hid, the nodes the reader folded
- * and the node open in the side panel. A replay without a step shows the trajectory's first.
+ * A replay's state in its address: the step it shows, the view, the layers the reader hid, the nodes the reader folded,
+ * the footprint's fold groups the reader opened, and the node open in the side panel. A replay without a step shows the
+ * trajectory's first.
  */
 export interface ReplayView {
   step?: number;
   view: ReplayViewMode;
   hidden: string[];
   folded: string[];
+  opened: string[];
   node?: string;
   scope?: PanelScope;
 }
@@ -49,7 +51,8 @@ export function parseReplayView(params: URLSearchParams): ReplayView {
   }
   return {
     step: step === undefined ? undefined : Number(step), view: view as ReplayViewMode,
-    hidden: params.get('hide')?.split(LIST_SEPARATOR) ?? [], folded: params.get('fold')?.split(LIST_SEPARATOR) ?? [], node: params.get('node') ?? undefined,
+    hidden: params.get('hide')?.split(LIST_SEPARATOR) ?? [], folded: params.get('fold')?.split(LIST_SEPARATOR) ?? [],
+    opened: params.get('open')?.split(LIST_SEPARATOR) ?? [], node: params.get('node') ?? undefined,
     scope: scope as PanelScope | undefined,
   };
 }
@@ -68,6 +71,9 @@ export function replaySearch(view: Partial<ReplayView>): URLSearchParams {
   }
   if (view.folded?.length) {
     params.set('fold', view.folded.join(LIST_SEPARATOR));
+  }
+  if (view.opened?.length) {
+    params.set('open', view.opened.join(LIST_SEPARATOR));
   }
   if (view.node !== undefined) {
     params.set('node', view.node);

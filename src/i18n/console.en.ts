@@ -539,6 +539,10 @@ export const consoleEn: ConsoleMessages = {
     },
     fold: 'Collapse {{node}}',
     unfold: 'Expand {{node}}',
+    foldGroup: {
+      open: 'Open the folded nodes',
+      hint: 'Folded nodes of one level: {{read}} read, {{write}} written, {{seen}} visible. Click to open a level.',
+    },
     card: {
       touches_one: 'Touched once',
       touches_other: 'Touched {{count}} times',
@@ -597,6 +601,7 @@ export const consoleEn: ConsoleMessages = {
         linked: 'Linked across layers to a node the current step touches',
         removed: 'Removed in the current step',
       },
+      foldGroup: 'Folded nodes of one level: how many were read, written or visible; click to open a level',
       lines: 'Lines',
       line: { guide: 'Belongs to', edge: 'Relation within a layer', link: 'Link across layers (current step)' },
       layers: 'Steps and layers',

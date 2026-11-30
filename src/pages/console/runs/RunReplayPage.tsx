@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { useConsoleBenchmark, useConsoleRun, useConsoleRunReplay, useConsoleTrajectories } from '../../../api/consoleClient';
 import type { WorldNode } from '../../../api/types';
 import { eventsByStep, footprintFrame, footprintNodes, frameAt, layerTouchesByStep, nodeOfChange, unfoldedNodes } from '../../../components/replay/frame';
+import { foldedFootprint, type FoldGroup } from '../../../components/replay/fold';
 import { childrenOf } from '../../../components/replay/layout';
 import { NodePanel } from '../../../components/replay/NodePanel';
 import { editAt, firstLineOf, nodeSignalsOf, seenViewOf, stepClockOf } from '../../../components/replay/panel';
@@ -41,8 +42,8 @@ export const CANVAS_MIN = 240;
  * A run replayed over its task's world, filling the window: the trajectory down the left, the world's layers beside
  * it, the open node in a side panel, and the playback along the foot. The reader sizes the trajectory and the panel,
  * folds the trajectory to a strip, and lets the panel take the canvas's room; on the whole screen the head keeps only
- * its controls. The step, the view, the hidden layers, the folds, the open node and how its panel shows it live in
- * the address; playing moves the step one beat at a time.
+ * its controls. The step, the view, the hidden layers, the folds, the fold groups the reader opened, the open node and
+ * how its panel shows it live in the address; playing moves the step one beat at a time.
  */
 export function RunReplayPage() {
   const { t } = useTranslation();
@@ -101,8 +102,10 @@ export function RunReplayPage() {
   const wholeLayers = new Set(layers.filter(layer => layer.drawnWhole).map(layer => layer.id));
   const inView = (view.view === 'footprint' ? footprintNodes(frame, wholeLayers) : frame.nodes).filter(node => !view.hidden.includes(node.layer));
   const drawn = view.view === 'footprint' ? footprintFrame(frame) : frame;
+  // The footprint folds what earlier steps read or wrote; the whole world shows every node, as the reader folds it.
+  const grouped = view.view === 'footprint' ? foldedFootprint(inView, frame, layers, new Set(view.opened)) : { nodes: inView, groups: new Map<string, FoldGroup>() };
   const folded = new Set(view.folded);
-  const unfolded = unfoldedNodes(inView, folded);
+  const unfolded = unfoldedNodes(grouped.nodes, folded);
   const touchesByNode = Map.groupBy(footprint.touches.filter(touch => touch.step <= step), touch => touch.node);
   const shownLayers = layers.filter(layer => !view.hidden.includes(layer.id));
   const nodeOf = (id: string) => {
@@ -180,8 +183,8 @@ export function RunReplayPage() {
           onResize={setTrajectoryWidth} onReset={() => setTrajectoryWidth(TRAJECTORY_WIDTH)}
         />
         <ReplayCanvas
-          layers={shownLayers} frame={drawn} nodes={unfolded.nodes} parents={new Set(childrenOf(inView).keys())} folded={folded} hidden={unfolded.hidden} touchesByNode={touchesByNode}
-          selected={view.node} onSelect={onSelect} onFold={id => onView({ folded: toggled(view.folded, id) })}
+          layers={shownLayers} frame={drawn} nodes={unfolded.nodes} groups={grouped.groups} parents={new Set(childrenOf(inView).keys())} folded={folded} hidden={unfolded.hidden} touchesByNode={touchesByNode}
+          selected={view.node} onSelect={onSelect} onFold={id => onView({ folded: toggled(view.folded, id) })} onOpen={key => onView({ opened: [...view.opened, key] })}
         />
         {selected && (
           <>

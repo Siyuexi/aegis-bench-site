@@ -1,0 +1,13 @@
+/* A fold group is a muted pill: its padding, its icon and the gaps match FOLD_* in fold.ts, which sizes its row. */
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.count { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-faint); }

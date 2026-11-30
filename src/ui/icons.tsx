@@ -138,3 +138,8 @@ export function LegendIcon() {
     </Icon>
   );
 }
+
+/** Three dots in a row, for what is folded out of view and opens a level at a time. */
+export function MoreIcon() {
+  return <Icon><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" strokeWidth="2.2" /></Icon>;
+}

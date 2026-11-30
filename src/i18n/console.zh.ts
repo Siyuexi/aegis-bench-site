@@ -535,6 +535,10 @@ export const consoleZh = {
     },
     fold: '收起 {{node}}',
     unfold: '展开 {{node}}',
+    foldGroup: {
+      open: '展开收起的节点',
+      hint: '收起的同层节点：其中读取 {{read}} 个、写入 {{write}} 个、可见 {{seen}} 个。点击展开一层。',
+    },
     card: {
       touches_one: '已被触及 {{count}} 次',
       touches_other: '已被触及 {{count}} 次',
@@ -593,6 +597,7 @@ export const consoleZh = {
         linked: '与当前步骤触及的节点跨层相连',
         removed: '当前步骤移除',
       },
+      foldGroup: '收起的同层节点：读取、写入、可见各几个；点击展开一层',
       lines: '线',
       line: { guide: '归属', edge: '同层关系', link: '跨层关联（当前步骤）' },
       layers: '步骤与层',

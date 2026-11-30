@@ -8,6 +8,8 @@ import { PlusIcon } from '../../ui/icons';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/media';
 import { ChangeBadge } from './ChangeBadge';
 import { focusOf, type ReplayFrame } from './frame';
+import { foldGroupWidth, type FoldGroup } from './fold';
+import { FoldGroupMark } from './FoldGroup';
 import { NODE_HEIGHT, across, bandLines, drawnNodes, layoutBands, nodeWidth, pathKey, type BandLine, type Placed, type Rect } from './layout';
 import { NodeCard } from './NodeCard';
 import { useWidth } from '../../ui/useWidth';
@@ -39,8 +41,11 @@ export interface ReplayCanvasProps {
   layers: WorldLayer[];
   frame: ReplayFrame;
 
-  /** The nodes to draw: the frame's or its footprint's, less what folds hold */
+  /** The nodes to draw: the frame's or its footprint's, less what folds hold, with a row for each fold group */
   nodes: WorldNode[];
+
+  /** The footprint's fold groups by their rows' ids */
+  groups: Map<string, FoldGroup>;
 
   /** The nodes that hold others in view before any fold, which can fold */
   parents: ReadonlySet<string>;
@@ -56,6 +61,9 @@ export interface ReplayCanvasProps {
   selected: string | undefined;
   onSelect: (node: string) => void;
   onFold: (node: string) => void;
+
+  /** Opens a fold group a level, by its key */
+  onOpen: (key: string) => void;
 }
 
 /**
@@ -63,12 +71,13 @@ export interface ReplayCanvasProps {
  * badges and the step's reach across layers as lines. A frame changes in three beats: what goes fades out, including
  * every line whose nodes move; the nodes move to their places and a cursor glides to where the run's attention went,
  * the canvas scrolling after it; then what comes appears, the lines on their new paths.
- * A node's card opens while the pointer rests on it, a click opens it in the side panel, and a parent folds what it holds.
+ * A node's card opens while the pointer rests on it, a click opens it in the side panel, a parent folds what it holds,
+ * and a fold group opens a level of what it holds.
  * The reader zooms the canvas with its buttons or the wheel while holding Ctrl or ⌘, or fits the whole world to the
  * room; zoomed out, the layers that wrap spread over the wider room. The zoom is the reader's view, so the address
  * does not carry it.
  */
-export function ReplayCanvas({ layers, frame, nodes, parents, folded, hidden, touchesByNode, selected, onSelect, onFold }: ReplayCanvasProps) {
+export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hidden, touchesByNode, selected, onSelect, onFold, onOpen }: ReplayCanvasProps) {
   const { t } = useTranslation();
   const [scroller, width] = useWidth<HTMLDivElement>();
   const [zoom, setZoom] = useState(1);
@@ -80,7 +89,10 @@ export function ReplayCanvas({ layers, frame, nodes, parents, folded, hidden, to
     }
     return words?.[node.status] ?? t(`console.replay.status.${node.status}`);
   }, [layers, t]);
-  const widthOf = useCallback((node: WorldNode) => nodeWidth(node.label, statusOf(node), parents.has(node.id)), [statusOf, parents]);
+  const widthOf = useCallback((node: WorldNode) => {
+    const group = groups.get(node.id);
+    return group ? foldGroupWidth(group) : nodeWidth(node.label, statusOf(node), parents.has(node.id));
+  }, [groups, statusOf, parents]);
   const drawing = useMemo(() => layoutBands(layers, nodes, frame.edges, width / zoom, widthOf), [layers, nodes, frame.edges, width, zoom, widthOf]);
   const placed = useMemo(() => drawnNodes(drawing.bands), [drawing]);
   const rects = new Map(placed.map(entry => [entry.node.id, entry]));
@@ -199,12 +211,15 @@ export function ReplayCanvas({ layers, frame, nodes, parents, folded, hidden, to
     element.scrollTo({ left: 0, top: 0 });
     zoomTo(low, { x: 0, y: 0 });
   };
-  const box = (entry: Placed) => (
-    <WorldNodeBox
-      key={entry.node.id} entry={entry} frame={frame} status={statusOf(entry.node)} parent={parents.has(entry.node.id)} folded={folded.has(entry.node.id)}
-      hidden={hidden.get(entry.node.id)} touches={touchesByNode.get(entry.node.id) ?? []} selected={selected === entry.node.id} onSelect={onSelect} onFold={onFold}
-    />
-  );
+  const box = (entry: Placed) => {
+    const group = groups.get(entry.node.id);
+    return group ? <FoldGroupBox key={entry.node.id} entry={entry} group={group} onOpen={onOpen} /> : (
+      <WorldNodeBox
+        key={entry.node.id} entry={entry} frame={frame} status={statusOf(entry.node)} parent={parents.has(entry.node.id)} folded={folded.has(entry.node.id)}
+        hidden={hidden.get(entry.node.id)} touches={touchesByNode.get(entry.node.id) ?? []} selected={selected === entry.node.id} onSelect={onSelect} onFold={onFold}
+      />
+    );
+  };
   return (
     <div className={styles.frame}>
       <div ref={scroller} className={styles.scroller} role="region" aria-label={t('console.replay.canvas')}>
@@ -298,5 +313,21 @@ export function WorldNodeBox({ entry, frame, status, parent, folded, hidden, tou
       )}
       {change && <ChangeBadge change={change} className={styles.badge} />}
     </div>
+  );
+}
+
+/** A fold group on the canvas, where the nodes a parent folds would stand: its counts on hover, a level of them on a click. */
+export function FoldGroupBox({ entry, group, onOpen }: { entry: Placed; group: FoldGroup; onOpen: (key: string) => void }) {
+  const { t } = useTranslation();
+  const { x, y, width } = entry;
+  return (
+    <Hint content={t('console.replay.foldGroup.hint', group.counts)}>
+      <button
+        type="button" className={clsx(styles.node, styles.foldGroup)} style={{ transform: `translate(${x}px, ${y}px)`, width, height: NODE_HEIGHT }}
+        aria-label={t('console.replay.foldGroup.open')} onClick={() => onOpen(group.key)}
+      >
+        <FoldGroupMark counts={group.counts} />
+      </button>
+    </Hint>
   );
 }
