@@ -152,7 +152,7 @@
 | `TextArea` | 带标签的多行输入框；它是输入区而不是控件，所以用卡片的圆角 |
 | `ToggleChip` | 可单独开关的胶囊，用于多选；打开时带对勾 |
 | `CopyButton` | 复制一段文字，成功后在旁边画出对勾 |
-| `IconButton` | 圆形图标控件，执行操作（`onClick`）、打开站内页面（`to`）或在新标签页打开站外地址（`href`）；Radix 的触发器不给动作，由弹层接管。悬停时图标旋转半圈，箭头图标（`ArrowIcon`、`EdgeArrowIcon`、`LinkArrowIcon`）和播放（`PlayIcon`）则朝所指方向轻移，有正反之分的图标（`EditIcon`、`FileIcon`、`FullscreenIcon`、`MaximizeIcon`、`PauseIcon`、`ZoomIcon`、`FitIcon`、`LegendIcon`）不动；不可用时变淡、不动；`variant="quiet"` 时不带描边；`size="small"` 时与小号胶囊同高（26），用在紧凑的行里 |
+| `IconButton` | 圆形图标控件，执行操作（`onClick`）、打开站内页面（`to`）或在新标签页打开站外地址（`href`）；Radix 的触发器不给动作，由弹层接管。悬停时图标旋转半圈，箭头图标（`ArrowIcon`、`EdgeArrowIcon`、`LinkArrowIcon`）和播放（`PlayIcon`）则朝所指方向轻移，有正反之分的图标（`EditIcon`、`FileIcon`、`FullscreenIcon`、`MaximizeIcon`、`PauseIcon`、`ZoomIcon`、`FitIcon`、`LegendIcon`）不动；不可用时变淡、不动；`variant="quiet"` 时不带描边；`size="small"` 时与小号胶囊同高（26），用在紧凑的行里；开启后一直生效、直到关闭的操作（例如回放的「适合窗口」）用 `pressed` 标出开启，显示为按下的底色 |
 | `MoreButton` | 在列表末尾加载下一页，文字说明已显示多少，加载时变淡且不可点 |
 | `SegmentedControl` | 一条轨道内互斥的几个选项；选中项的底色从原来的选项滑过去，悬停的选项文字变亮。`captions` 给连续的几个选项加一行标题，例如评测基准所属的环节：标题在轨道上方，各自盖住自己的选项，标题比选项宽时选项随之加宽 |
 | `SearchField` | 胶囊形搜索框 |

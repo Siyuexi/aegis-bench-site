@@ -14,7 +14,7 @@
 
 /* A quiet control keeps the pill's shape and size but not its outline, its text muted until the pointer reaches it; a bar of them leaves its one outlined pill to stand out. */
 .quiet { border-color: transparent; color: var(--text-muted); }
-.quiet:is(:hover, [aria-expanded="true"]) { color: var(--text-main); }
+.quiet:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) { color: var(--text-main); }
 
 .large { height: var(--control-large); padding: 0 var(--space-5); font: var(--type-label); line-height: 1; }
 .medium { height: var(--control-medium); padding: 0 var(--space-4); font: var(--type-small); line-height: 1; }

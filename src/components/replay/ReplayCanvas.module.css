@@ -19,6 +19,9 @@
   position: relative;
   transform-origin: 0 0;
 }
+/* While the canvas fits each step, the scale eases from one fit to the next; the reader's own zoom follows the pointer at once. */
+.sizer[data-fitting] { transition: width var(--duration-slow) var(--ease-out), height var(--duration-slow) var(--ease-out); }
+.canvas[data-fitting] { transition: transform var(--duration-slow) var(--ease-out); }
 
 .bands { position: absolute; inset: 0; pointer-events: none; }
 .band {

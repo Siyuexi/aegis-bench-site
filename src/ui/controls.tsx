@@ -159,9 +159,10 @@ export type IconButtonSize = 'regular' | 'small';
 /**
  * A round control whose icon turns when hovered; a disabled one stays still and faint. It runs an action, opens a page
  * of the site, or opens an address elsewhere in a new tab; the trigger of a popover leaves the action to the popover.
+ * An action that stays on until turned off, such as fitting a drawing to the window, shows as pressed while it is on.
  */
-export function IconButton({ label, expanded, disabled, variant = 'line', size = 'regular', className: extraClass, children, ...action }: {
-  label: string; expanded?: boolean; disabled?: boolean; variant?: ControlVariant; size?: IconButtonSize; className?: string; children: ReactNode;
+export function IconButton({ label, expanded, pressed, disabled, variant = 'line', size = 'regular', className: extraClass, children, ...action }: {
+  label: string; expanded?: boolean; pressed?: boolean; disabled?: boolean; variant?: ControlVariant; size?: IconButtonSize; className?: string; children: ReactNode;
 } & ({ onClick?: () => void } | { to: string } | { href: string })) {
   const quiet = variant === 'quiet';
   const className = clsx(styles.pill, styles.icon, size === 'small' && styles.small, quiet && styles.quiet, !disabled && !quiet && 'loop-edge', extraClass);
@@ -172,7 +173,7 @@ export function IconButton({ label, expanded, disabled, variant = 'line', size =
   if ('href' in action) {
     return <a {...action} className={className} target="_blank" rel="noreferrer" aria-label={label}>{children}</a>;
   }
-  return <button {...action} type="button" className={className} aria-label={label} aria-expanded={expanded} disabled={disabled}>{children}</button>;
+  return <button {...action} type="button" className={className} aria-label={label} aria-expanded={expanded} aria-pressed={pressed} disabled={disabled}>{children}</button>;
 }
 
 /** Appends a list's next page; its label says how much is shown, and it waits while the page loads. */
