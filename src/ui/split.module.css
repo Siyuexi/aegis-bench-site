@@ -1,9 +1,9 @@
 /*
- * The list takes what the record's pane leaves; a handle between them sizes the pane, which stays below the nav and
- * the run's tabs and scrolls by itself.
+ * The list takes the width the reader gave it, the detail pane the rest; with nothing open the list takes the whole
+ * width. The pane stays below the nav and scrolls by itself.
  */
 .split { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--space-2); }
-.split[data-open] { grid-template-columns: minmax(0, 1fr) auto var(--detail-width, 30rem); }
+.split[data-open] { grid-template-columns: var(--list-width, 25rem) auto minmax(0, 1fr); }
 .list { min-width: 0; }
 /* The handle runs the height of the pane beside it. */
 .split > [role="separator"] { align-self: stretch; }
@@ -17,13 +17,16 @@
   border: var(--rule-hairline);
   border-radius: var(--radius-md);
   background: var(--bg-panel);
+  animation: detail-in var(--duration-base) var(--ease-out);
 }
 .head { display: flex; flex: none; align-items: center; gap: var(--space-2); justify-content: space-between; padding: var(--space-2) var(--space-3); border-bottom: var(--rule-hairline); }
 .head > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .body { flex: 1; min-height: 0; padding: var(--space-3); overflow: auto; overscroll-behavior: contain; }
 
-@media (max-width: 760px) {
-  .split[data-open] { grid-template-columns: minmax(0, 1fr); }
-  .split > [role="separator"] { display: none; }
-  .detail { position: static; order: -1; max-height: 70vh; }
+/* A dropped-down detail sits under its row, as wide as the list. */
+.dropdown { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-2) 0 var(--space-4); }
+
+/* The pane slides in from the side it opens on. */
+@keyframes detail-in {
+  from { opacity: 0; transform: translateX(var(--space-2)); }
 }

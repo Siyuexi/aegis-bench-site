@@ -1,0 +1,6 @@
+.clamped { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.text[data-whole] { white-space: pre-wrap; overflow-wrap: anywhere; }
+.toggle { flex: none; }
+.toggle svg { transition: transform var(--duration-slow) var(--ease-out); }
+.toggle[aria-expanded="true"] svg { transform: rotate(180deg); }

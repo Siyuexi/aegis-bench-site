@@ -1,6 +1,6 @@
 import { consoleReviewFilterValues, consoleRunEventKindValues, runOutcomeValues, trajectoryDisplayValues } from '../api/schema';
 import type { ConsoleRunQuery, PendingWork, RunEventQuery } from '../api/types';
-import { parseChoice, parseOffset, parseStep, pathWithSearch, searchOf, type AddressTable } from './address';
+import { parseChoice, parseIndex, parseOffset, parseStep, pathWithSearch, searchOf, type AddressTable } from './address';
 import { benchmarkSectionPath, parseCombinationScope } from './console';
 import { RUN_TABS, type RunView } from './runRecords';
 
@@ -46,23 +46,28 @@ export const CONSOLE_RUN_TABS = [...RUN_TABS, 'events', 'usage', 'hunts'] as con
 export type ConsoleRunTab = (typeof CONSOLE_RUN_TABS)[number];
 
 /**
- * A run's page in its address: the tab with the step or check it opens, the raw events' filter and page, which the
- * events tab keeps while the reader looks at another tab, and the hunt the behaviour review keeps to.
+ * A run's page in its address: the tab with the step, check, changed file or event it opens, the raw events' filter
+ * and page, which the events tab keeps while the reader looks at another tab, and the hunt the behaviour review keeps to.
  */
 export interface ConsoleRunView extends Omit<RunView, 'tab'>, RunEventQuery {
   tab: ConsoleRunTab;
+
+  /** The raw event the events tab opens, by its index */
+  event?: number;
 
   /** The hunt whose findings the behaviour review shows; every hunt's when absent */
   hunt?: string;
 }
 
 /** Every parameter a run's page keeps in its address; the tab a run opens on is the run's own, so the address always names it. */
-export const RUN_VIEW_PARAMS: AddressTable<Partial<ConsoleRunView>> = { tab: undefined, step: undefined, check: undefined, display: undefined, kind: undefined, q: '', offset: 0, hunt: undefined };
+export const RUN_VIEW_PARAMS: AddressTable<Partial<ConsoleRunView>> = {
+  tab: undefined, step: undefined, check: undefined, file: undefined, event: undefined, display: undefined, kind: undefined, q: '', offset: 0, hunt: undefined,
+};
 
 export function parseConsoleRunView(params: URLSearchParams, defaultTab: ConsoleRunTab): ConsoleRunView {
   return {
     tab: parseChoice(params, 'tab', CONSOLE_RUN_TABS) ?? defaultTab, step: parseStep(params), check: params.get('check') ?? undefined,
-    display: parseChoice(params, 'display', trajectoryDisplayValues),
+    file: params.get('file') ?? undefined, event: parseIndex(params, 'event'), display: parseChoice(params, 'display', trajectoryDisplayValues),
     kind: parseChoice(params, 'kind', consoleRunEventKindValues), q: params.get('q') ?? '', offset: parseOffset(params, EVENT_PAGE_SIZE),
     hunt: params.get('hunt') ?? undefined,
   };

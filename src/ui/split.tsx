@@ -1,0 +1,61 @@
+import { type CSSProperties, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { IconButton } from './controls';
+import { useBringToTop, useDetailLayout } from './detailLayout';
+import { CloseIcon } from './icons';
+import { ResizeHandle } from './resizer';
+import styles from './split.module.css';
+import { useStoredSize } from './storedSize';
+import { useWidth } from './useWidth';
+
+/** Where the browser keeps the width the reader gave the list beside a detail pane; every such list shares it. */
+export const LIST_WIDTH_KEY = 'aegis.detail.listWidth';
+
+/** The list's width at first, the least it narrows to, and the least the detail pane keeps beside it, in pixels. */
+const LIST_WIDTH = 400;
+const LIST_MIN = 280;
+const DETAIL_MIN = 320;
+
+/**
+ * A list beside the detail of what is chosen in it. With nothing chosen the list takes the whole width; choosing a row
+ * opens a pane beside it that stays in view and scrolls on its own, so reading the detail does not move the list. A
+ * handle between them sizes the list, as in an editor, and the browser keeps the size; the pane's close button, like
+ * choosing the row again, gives the list back its width. Where details drop down instead, the list's rows open them in
+ * place with DropdownDetail and no pane is drawn.
+ */
+export function DetailSplit({ list, title, detail, onClose }: { list: ReactNode; title: ReactNode; detail: ReactNode | undefined; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [split, splitWidth] = useWidth<HTMLDivElement>();
+  const widest = splitWidth > 0 ? Math.max(LIST_MIN, splitWidth - DETAIL_MIN) : Number.POSITIVE_INFINITY;
+  const [width, setWidth] = useStoredSize(LIST_WIDTH_KEY, LIST_WIDTH, LIST_MIN, widest);
+  const open = useDetailLayout() === 'split' && detail !== undefined;
+  return (
+    <div ref={split} className={styles.split} data-open={open ? '' : undefined} style={{ '--list-width': `${width}px` } as CSSProperties}>
+      <div className={styles.list}>{list}</div>
+      {open && (
+        <>
+          <ResizeHandle
+            label={t('ui.resizeList')} size={width} min={LIST_MIN} max={widest} grows="end"
+            onResize={setWidth} onReset={() => setWidth(LIST_WIDTH)}
+          />
+          <aside className={styles.detail} aria-label={t('ui.detailPane')}>
+            <header className={styles.head}>
+              <span className="t-label">{title}</span>
+              <IconButton label={t('ui.closeDetail')} variant="quiet" size="small" onClick={onClose}><CloseIcon /></IconButton>
+            </header>
+            <div className={styles.body}>{detail}</div>
+          </aside>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A detail dropped down under its row, where there is no room for a pane; opening it brings its row to the top of the
+ * window.
+ */
+export function DropdownDetail({ children }: { children: ReactNode }) {
+  const box = useBringToTop<HTMLDivElement>(element => element.parentElement);
+  return <div ref={box} className={styles.dropdown}>{children}</div>;
+}

@@ -35,17 +35,17 @@ export function rowKeyOf(kind: 'file' | 'check' | 'reply' | 'review', item?: str
 }
 
 /**
- * A block's part of the comparison: its rows, a cell per compared run, each item row opening in place; the trajectory
- * block opens a run's trajectory in the side panel instead.
+ * A block's part of the comparison: its rows, a cell per compared run, each item row opening in place, one row of the
+ * whole comparison at a time; the trajectory block opens a run's trajectory in the side panel instead.
  */
 export interface BlockProps {
   comparison: TaskComparison;
 
-  /** The rows open in place */
-  expanded: string[];
+  /** The row open in place */
+  expanded: string | undefined;
 
-  /** Opens the rows, or closes them when all are open */
-  onExpand: (keys: string[]) => void;
+  /** Opens a row, closing the one open before, or closes it when it is the one open */
+  onExpand: (key: string) => void;
 
   /** Shows a run's trajectory in the side panel */
   onTrajectory: (runId: string) => void;

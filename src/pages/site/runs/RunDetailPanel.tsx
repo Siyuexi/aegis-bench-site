@@ -9,9 +9,13 @@ import type { TrajectorySource } from '../../../components/trajectory/Trajectory
 import { RUN_TABS, defaultRunTab, type RunView } from '../../../routes/runRecords';
 import { taskFilesPath } from '../../../routes/site';
 import { Loading } from '../../../ui/content';
+import { DetailLayoutContext } from '../../../ui/detailLayout';
 import styles from './RunDetailPanel.module.css';
 
-/** One run's five views: what the model received, what it produced, how it was graded, why it failed and its trajectory. */
+/**
+ * One run's five views: what the model received, what it produced, how it was graded, why it failed and its trajectory.
+ * The panel is already one of the page's columns, so what a view opens drops down under its row.
+ */
 export function RunDetailPanel({ runId, legend, view, onView }: { runId: string; legend: TimelineLegend; view: Partial<RunView>; onView: (view: RunView) => void }) {
   const { t } = useTranslation();
   const run = useRun(runId);
@@ -27,10 +31,12 @@ export function RunDetailPanel({ runId, legend, view, onView }: { runId: string;
       <div className={styles.content} role="tabpanel">
         <HuggingFaceBoundary resetKey={runId}>
           <Suspense fallback={<Loading />}>
-            <RunViewTab
-              run={run} tab={tab} view={view} legend={legend} legendKey={OUTCOME_LEGEND_KEY} source={source} onView={onView}
-              filePath={path => taskFilesPath(run.benchmark.id, run.task.id, path)}
-            />
+            <DetailLayoutContext value="dropdown">
+              <RunViewTab
+                run={run} tab={tab} view={view} legend={legend} legendKey={OUTCOME_LEGEND_KEY} source={source} onView={onView}
+                filePath={path => taskFilesPath(run.benchmark.id, run.task.id, path)}
+              />
+            </DetailLayoutContext>
           </Suspense>
         </HuggingFaceBoundary>
       </div>

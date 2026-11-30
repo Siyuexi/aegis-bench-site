@@ -32,7 +32,9 @@ export function RunEventsTab({ run, view, onView, onStep }: { run: ConsoleRunDet
         <SearchField label={t('console.run.events.search')} value={view.q} onChange={q => onView({ ...view, q, offset: 0 })} />
         <InfoHint label={t('ui.about', { subject: t('console.run.tab.events') })}>{t('console.run.events.note')}</InfoHint>
       </div>
-      {page.items.length === 0 ? <p className="t-small c-muted">{t('console.run.events.empty')}</p> : <RunEventList events={page.items} source={source} onStep={onStep} />}
+      {page.items.length === 0
+        ? <p className="t-small c-muted">{t('console.run.events.empty')}</p>
+        : <RunEventList events={page.items} source={source} opened={view.event} onOpen={event => onView({ ...view, event })} onStep={onStep} />}
       {page.total > EVENT_PAGE_SIZE && (
         <Pager
           label={t('console.run.events.range', { from: view.offset + 1, to: last, total: page.total })} atStart={view.offset === 0} atEnd={last >= page.total}

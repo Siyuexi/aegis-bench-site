@@ -72,19 +72,19 @@ export function reportPath(slug: string): string {
   return generatePath(SITE_ROUTES.report, { slug });
 }
 
-/** The file a task's page opens on: the task text the model receives. */
+/** The file a run's input links to: the task text the model receives. */
 export const INSTRUCTION_PATH = 'instruction.md';
 
-/** What a task's files page keeps in its address: the open file, and how its table is read when it is one. */
+/** What a task's files page keeps in its address: the open file, if any, and how its table is read when it is one. */
 export interface TaskFilesView extends TableReadingView {
-  path: string;
+  path?: string;
 }
 
-/** The task's files page opens on the task text unless its address names another file. */
-export const TASK_FILES_PARAMS: AddressTable<TaskFilesView> = { path: INSTRUCTION_PATH, ...TABLE_READING_PARAMS };
+/** The task's files page opens on its tree alone unless its address names a file. */
+export const TASK_FILES_PARAMS: AddressTable<TaskFilesView> = { path: undefined, ...TABLE_READING_PARAMS };
 
 export function parseTaskFilesView(params: URLSearchParams): TaskFilesView {
-  return { path: params.get('path') ?? TASK_FILES_PARAMS.path, ...parseTableReading(params) };
+  return { path: params.get('path') ?? undefined, ...parseTableReading(params) };
 }
 
 /** Entries a directory shows at first and adds each time the reader asks for more. */

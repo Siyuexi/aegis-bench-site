@@ -1,16 +1,27 @@
 import { clsx } from 'clsx';
-import { Suspense, useDeferredValue, useState } from 'react';
+import { Suspense, useDeferredValue, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FileTag, TableRowPage, TableRowQuery, TaskFile } from '../../api/types';
 import type { TableReadingView } from '../../routes/tables';
 import { Loading, Tag } from '../../ui/content';
-import { ChevronIcon, MoreButton } from '../../ui/controls';
+import { ChevronIcon, IconButton, MoreButton } from '../../ui/controls';
+import { useDetailLayout } from '../../ui/detailLayout';
 import { Hint, InfoHint } from '../../ui/hint';
+import { CloseIcon } from '../../ui/icons';
+import { ResizeHandle } from '../../ui/resizer';
 import { SourceFile } from '../../ui/source';
+import { DropdownDetail, LIST_WIDTH_KEY } from '../../ui/split';
+import { useStoredSize } from '../../ui/storedSize';
+import { useWidth } from '../../ui/useWidth';
 import { HuggingFaceBoundary, HuggingFaceLink } from '../run/HuggingFace';
 import { directoriesHolding, formatSize, nameOf, type BrowsedEntry, type DirectoryPages } from './files';
 import { TableFile } from './TableFile';
 import styles from './TaskFileBrowser.module.css';
+
+/** The tree's width beside an open file at first, the least it narrows to, and the least the file keeps beside it, in pixels. */
+const TREE_WIDTH = 336;
+const TREE_MIN = 240;
+const FILE_MIN = 320;
 
 /** Where the browser reads a task's directory from: the public site's or the console's API, each with its own hooks. */
 export interface TaskFileSource {
@@ -22,31 +33,40 @@ export interface TaskFileSource {
 /** Where a page shows a task's file, and its table read as given; the address the browser's links and controls go to. */
 export type TaskFileAddress = (file: string, reading: Partial<TableReadingView>) => string;
 
-/** What the tree needs to draw an entry and to report a choice. */
+/** What the tree needs to draw an entry and to report a choice; a file opened where files drop down opens under its row. */
 interface Tree {
   source: TaskFileSource;
-  open: string;
+  open: string | undefined;
+  dropdown: boolean;
   expanded: ReadonlySet<string>;
   onToggle: (directory: string) => void;
-  onOpen: (file: string) => void;
+  onOpen: (file: string | undefined) => void;
+  reading: TableReadingView;
+  addressOf: TaskFileAddress;
 }
 
 /**
- * A task's Harbor directory: its tree on one side, the open file on the other. The directories that hold the open file
+ * A task's Harbor directory. With no file open the tree takes the whole width; opening a file puts it beside the tree,
+ * which the reader sizes by dragging the edge between them, as in an editor. Opening the file again or closing it gives
+ * the tree its width back; on a narrow screen the file drops down under its row. The directories that hold the open file
  * start expanded; `className` sizes the browser for the page it sits in, and `about` explains the directory beneath
  * its tree. A task whose files are kept on Hugging Face links its directory there. A file read as a table is read as
  * the page's address says, and `addressOf` writes the address of another reading or another file.
  */
 export function TaskFileBrowser({ source, open, onOpen, reading, addressOf, about, huggingFaceUrl, className }: {
-  source: TaskFileSource; open: string; onOpen: (file: string) => void; reading: TableReadingView; addressOf: TaskFileAddress; about: string;
-  huggingFaceUrl?: string; className?: string;
+  source: TaskFileSource; open: string | undefined; onOpen: (file: string | undefined) => void; reading: TableReadingView; addressOf: TaskFileAddress;
+  about: string; huggingFaceUrl?: string; className?: string;
 }) {
   const { t } = useTranslation();
   // The open file stays in view until the next one arrives.
   const shown = useDeferredValue(open);
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(directoriesHolding(open)));
+  const dropdown = useDetailLayout() === 'dropdown';
+  const [browser, browserWidth] = useWidth<HTMLDivElement>();
+  const widest = browserWidth > 0 ? Math.max(TREE_MIN, browserWidth - FILE_MIN) : Number.POSITIVE_INFINITY;
+  const [treeWidth, setTreeWidth] = useStoredSize(LIST_WIDTH_KEY, TREE_WIDTH, TREE_MIN, widest);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(open === undefined ? [] : directoriesHolding(open)));
   const tree: Tree = {
-    source, open, expanded, onOpen,
+    source, open, dropdown, expanded, onOpen, reading, addressOf,
     onToggle: directory => setExpanded(current => {
       const next = new Set(current);
       if (!next.delete(directory)) {
@@ -55,8 +75,9 @@ export function TaskFileBrowser({ source, open, onOpen, reading, addressOf, abou
       return next;
     }),
   };
+  const beside = shown !== undefined && !dropdown;
   return (
-    <div className={clsx(styles.browser, className)}>
+    <div ref={browser} className={clsx(styles.browser, className)} data-open={beside ? '' : undefined} style={{ '--tree-width': `${treeWidth}px` } as CSSProperties}>
       <nav className={styles.tree} aria-label={t('tasks.tree')}>
         <div className={styles.scroll}>
           <Suspense fallback={<Loading />}>
@@ -71,13 +92,18 @@ export function TaskFileBrowser({ source, open, onOpen, reading, addressOf, abou
           {huggingFaceUrl && <HuggingFaceLink about={t('tasks.huggingFace')} url={huggingFaceUrl} />}
         </div>
       </nav>
-      <section className={styles.viewer} aria-label={t('tasks.file')}>
-        <HuggingFaceBoundary resetKey={shown}>
-          <Suspense fallback={<Loading />}>
-            <FileView source={source} path={shown} reading={reading} addressOf={addressOf} />
-          </Suspense>
-        </HuggingFaceBoundary>
-      </section>
+      {beside && (
+        <>
+          <ResizeHandle label={t('ui.resizeList')} size={treeWidth} min={TREE_MIN} max={widest} grows="end" onResize={setTreeWidth} onReset={() => setTreeWidth(TREE_WIDTH)} />
+          <section className={styles.viewer} aria-label={t('tasks.file')}>
+            <HuggingFaceBoundary resetKey={shown}>
+              <Suspense fallback={<Loading />}>
+                <FileView source={source} path={shown} reading={reading} addressOf={addressOf} onClose={() => onOpen(undefined)} />
+              </Suspense>
+            </HuggingFaceBoundary>
+          </section>
+        </>
+      )}
     </div>
   );
 }
@@ -96,6 +122,15 @@ export function DirectoryEntries({ tree, directory }: { tree: Tree; directory: s
               <DirectoryEntries tree={tree} directory={entry.path} />
             </Suspense>
           )}
+          {entry.path === tree.open && tree.dropdown && (
+            <DropdownDetail>
+              <HuggingFaceBoundary resetKey={entry.path}>
+                <Suspense fallback={<Loading />}>
+                  <FileView source={tree.source} path={entry.path} reading={tree.reading} addressOf={tree.addressOf} />
+                </Suspense>
+              </HuggingFaceBoundary>
+            </DropdownDetail>
+          )}
         </li>
       ))}
       {entries.length < total && (
@@ -105,19 +140,20 @@ export function DirectoryEntries({ tree, directory }: { tree: Tree; directory: s
   );
 }
 
-/** An entry's row: a directory opens and closes, a file opens in the viewer, a closed entry only says why. */
+/** An entry's row: a directory opens and closes, a file opens beside the tree and closes again, a closed entry only says why. */
 export function EntryRow({ tree, entry }: { tree: Tree; entry: BrowsedEntry }) {
   const directory = entry.kind === 'directory';
   const closed = entry.mark?.closed ?? false;
   const expanded = directory && tree.expanded.has(entry.path);
+  const current = entry.path === tree.open;
   return (
     <button
       type="button"
       className={clsx(styles.entry, directory && styles.directory)}
       disabled={closed}
       aria-expanded={directory && !closed ? expanded : undefined}
-      aria-current={entry.path === tree.open ? 'true' : undefined}
-      onClick={() => (directory ? tree.onToggle(entry.path) : tree.onOpen(entry.path))}
+      aria-current={current ? 'true' : undefined}
+      onClick={() => (directory ? tree.onToggle(entry.path) : tree.onOpen(current ? undefined : entry.path))}
     >
       <span className={styles.chevron}>{directory && !closed && <ChevronIcon />}</span>
       <span className={clsx(styles.name, 't-small')}>{nameOf(entry.path)}{directory && '/'}</span>
@@ -144,8 +180,13 @@ export function FileTags({ tags }: { tags: FileTag[] }) {
   ));
 }
 
-/** A file as it is, with its tags and size: its text, numbered and coloured by its language, of which a long file shows its start, or its table. */
-export function FileView({ source, path, reading, addressOf }: { source: TaskFileSource; path: string; reading: TableReadingView; addressOf: TaskFileAddress }) {
+/**
+ * A file as it is, with its tags and size: its text, numbered and coloured by its language, of which a long file shows
+ * its start, or its table. Beside the tree it carries a close button.
+ */
+export function FileView({ source, path, reading, addressOf, onClose }: {
+  source: TaskFileSource; path: string; reading: TableReadingView; addressOf: TaskFileAddress; onClose?: () => void;
+}) {
   const { t } = useTranslation();
   const file = source.useFile(path);
   const kind = file.table ? `${t('tasks.asTable')} · ${t('tasks.tableSize', { rows: file.table.rows.toLocaleString(), columns: file.table.columns.length })}` : undefined;
@@ -154,6 +195,7 @@ export function FileView({ source, path, reading, addressOf }: { source: TaskFil
       <header className={styles.fileHead}>
         <span className={styles.filePath}><span className="t-mono">{file.path}</span><FileTags tags={file.tags} /></span>
         <span className={clsx(styles.fileKind, 't-micro c-faint')}>{formatSize(file.size)}{kind && ` · ${kind}`}</span>
+        {onClose && <IconButton label={t('ui.closeDetail')} variant="quiet" size="small" onClick={onClose}><CloseIcon /></IconButton>}
       </header>
       {file.truncated && <p className="t-micro c-faint">{t('tasks.truncated')}</p>}
       {file.table && <TableFile source={source} path={file.path} table={file.table} reading={reading} addressOf={addressOf} />}

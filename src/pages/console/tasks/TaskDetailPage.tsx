@@ -13,7 +13,7 @@ import { TaskFileBrowser, type TaskFileSource } from '../../../components/task/T
 import { searchOf } from '../../../routes/address';
 import { consoleBenchmarkPath } from '../../../routes/console';
 import { TASK_PAGE_PARAMS, TASK_TABS, consoleTaskPath, consoleTasksPath, parseTaskPageView, type TaskPageView, type TaskTab } from '../../../routes/consoleTasks';
-import { ENTRY_PAGE_SIZE, INSTRUCTION_PATH } from '../../../routes/site';
+import { ENTRY_PAGE_SIZE } from '../../../routes/site';
 import { TABLE_READING_PARAMS } from '../../../routes/tables';
 import { Loading, Tag } from '../../../ui/content';
 import { Tab, TabRow } from '../../../ui/navigation';
@@ -71,7 +71,7 @@ export function TaskTabContent({ task, view }: { task: ConsoleTaskDetail; view: 
   switch (view.tab) {
     case 'content': return <TaskContentTab task={task} />;
     case 'grading': return <TaskGradingTab task={task} />;
-    case 'reference': return <TaskReferenceTab task={task} />;
+    case 'reference': return <TaskReferenceTab task={task} view={view} />;
     case 'runs': return <TaskRunsTab task={task} view={view} />;
     case 'compare': return <TaskComparisonTab task={task} view={view} />;
     case 'files': return <TaskFilesTab task={task} view={view} />;
@@ -93,7 +93,7 @@ export function TaskFilesTab({ task, view }: { task: ConsoleTaskDetail; view: Ta
   };
   return (
     <TaskFileBrowser
-      className={styles.browser} source={source} about={t('console.task.files.note')} huggingFaceUrl={task.huggingFaceUrl} open={view.file ?? INSTRUCTION_PATH}
+      className={styles.browser} source={source} about={t('console.task.files.note')} huggingFaceUrl={task.huggingFaceUrl} open={view.file}
       reading={view} addressOf={(file, reading) => consoleTaskPath(task.benchmark.id, task.id, { ...view, ...reading, tab: 'files', file })}
       onOpen={next => setParams(searchOf(TASK_PAGE_PARAMS, { ...view, ...TABLE_READING_PARAMS, tab: 'files', file: next }), { replace: true, preventScrollReset: true })}
     />

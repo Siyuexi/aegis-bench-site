@@ -1,14 +1,19 @@
-/* The tree and the file scroll on their own inside the browser, which the page sizes. */
+/*
+ * The tree and the open file scroll on their own inside the browser, which the page sizes. With no file open the tree
+ * takes the whole width; beside a file it takes the width the reader gave it.
+ */
 .browser {
   display: grid;
   min-height: 0;
-  grid-template-columns: 26rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   border: var(--rule-hairline);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
+.browser[data-open] { grid-template-columns: var(--tree-width, 21rem) auto minmax(0, 1fr); }
 
-.tree { display: flex; flex-direction: column; min-height: 0; border-right: var(--rule-hairline); }
+.tree { display: flex; flex-direction: column; min-height: 0; }
+.browser[data-open] .tree { border-right: var(--rule-hairline); }
 .scroll { flex: 1; padding: var(--space-2) 0; overflow-y: auto; overscroll-behavior: contain; }
 .about { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-2) var(--space-4); border-top: var(--rule-hairline); }
 .format { display: flex; align-items: center; gap: var(--space-1); }
@@ -28,7 +33,8 @@
 
 .viewer { min-width: 0; padding: var(--space-4) var(--space-6) var(--space-5); overflow-y: auto; overscroll-behavior: contain; }
 .file { display: grid; gap: var(--space-3); }
-.fileHead { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); }
+.fileHead { display: flex; align-items: center; gap: var(--space-4); }
+.fileHead > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .filePath { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
 .fileKind { flex: none; }
 /* A tag explains itself on hover, so it takes the pointer though it sits in a row that opens. */
@@ -37,9 +43,7 @@
 
 @media (max-width: 760px) {
   .browser { display: block; border: 0; border-radius: 0; overflow: visible; }
-  .tree { border-right: 0; border-bottom: var(--rule-hairline); }
+  .tree { border-bottom: var(--rule-hairline); }
   .scroll { overflow: visible; }
   .entry, .about, .more { padding-left: 0; padding-right: 0; }
-  .viewer { padding: var(--space-4) 0 0; overflow: visible; }
-  .fileHead { flex-direction: column; gap: var(--space-1); }
 }

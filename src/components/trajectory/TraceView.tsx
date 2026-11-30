@@ -1,13 +1,14 @@
 import { clsx } from 'clsx';
-import { Suspense, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { Fragment, Suspense, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TraceAttribute, TraceSpan } from '../../api/types';
 import { Loading } from '../../ui/content';
 import { IconButton, Select } from '../../ui/controls';
+import { useDetailLayout } from '../../ui/detailLayout';
 import { ChevronIcon, FitIcon } from '../../ui/icons';
 import { Legend, LegendGroup, LegendRow } from '../../ui/legend';
+import { DetailSplit, DropdownDetail } from '../../ui/split';
 import { AtifFields } from './AtifStep';
-import { DetailSplit } from './DetailSplit';
 import { StepRecord } from './StepRecord';
 import { KIND_COLOURS, TICK_ROOM, attributeOf, extentOf, formatSpan, formatTick, kindsOf, ticksOf, traceRowsOf, type Window } from './trace';
 import type { TrajectorySource } from './TrajectoryView';
@@ -50,6 +51,7 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
     }
   }
   const axis = useRef<HTMLSpanElement>(null);
+  const dropdown = useDetailLayout() === 'dropdown';
   const [axisWidth, setAxisWidth] = useState(0);
   useLayoutEffect(() => {
     const element = axis.current;
@@ -67,6 +69,9 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
   const ticks = ticksOf(view, extent.from, Math.floor(axisWidth / TICK_ROOM));
   const colourOf = (kind: string) => `var(--data-cat-${(kinds.indexOf(kind) % KIND_COLOURS) + 1})`;
   const chosenSpan = spans.find(span => span.spanId === chosen);
+  const chosenDetail = chosenSpan && (chosenSpan.parentId === undefined
+    ? <Suspense fallback={<Loading />}><StepRecord source={source} stepId={chosenSpan.stepId} /></Suspense>
+    : <AtifFields record={chosenSpan} />);
   const stepCount = spans.filter(span => span.parentId === undefined).length;
   return (
     <div className={styles.trace}>
@@ -93,9 +98,7 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
       <DetailSplit
         onClose={() => setChosen(undefined)}
         title={chosenSpan && (chosenSpan.parentId === undefined ? t('runs.stepOf', { step: chosenSpan.stepId, count: stepCount }) : chosenSpan.name)}
-        detail={chosenSpan && (chosenSpan.parentId === undefined
-          ? <Suspense fallback={<Loading />}><StepRecord source={source} stepId={chosenSpan.stepId} /></Suspense>
-          : <AtifFields record={chosenSpan} />)}
+        detail={chosenDetail}
         list={(
           <div className={styles.table} role="table" aria-label={t('runs.display.trace')}>
             <div className={clsx(styles.row, styles.head, 't-mono c-faint')} role="row">
@@ -113,31 +116,34 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
               const end = Date.parse(span.end);
               const value = attribute === undefined ? undefined : attributeOf(span, attribute);
               return (
-                <div
-                  key={span.spanId} role="row" aria-selected={span.spanId === chosen}
-                  className={clsx(styles.row, styles.span, span.stepId === selected && styles.inStep)}
-                  data-status={span.status} style={{ '--depth': depth, '--kind': colourOf(span.kind) } as CSSProperties}
-                >
-                  <span className={styles.name} role="cell">
-                    {parent ? (
-                      <button
-                        type="button" className={styles.fold} aria-expanded={!folded.has(span.spanId)} aria-label={t('runs.trace.fold')}
-                        onClick={() => setFolded(current => (current.has(span.spanId) ? new Set([...current].filter(spanId => spanId !== span.spanId)) : new Set([...current, span.spanId])))}
-                      >
-                        <ChevronIcon />
+                <Fragment key={span.spanId}>
+                  <div
+                    role="row" aria-selected={span.spanId === chosen}
+                    className={clsx(styles.row, styles.span, span.stepId === selected && styles.inStep)}
+                    data-status={span.status} style={{ '--depth': depth, '--kind': colourOf(span.kind) } as CSSProperties}
+                  >
+                    <span className={styles.name} role="cell">
+                      {parent ? (
+                        <button
+                          type="button" className={styles.fold} aria-expanded={!folded.has(span.spanId)} aria-label={t('runs.trace.fold')}
+                          onClick={() => setFolded(current => (current.has(span.spanId) ? new Set([...current].filter(spanId => spanId !== span.spanId)) : new Set([...current, span.spanId])))}
+                        >
+                          <ChevronIcon />
+                        </button>
+                      ) : <span className={styles.fold} />}
+                      <button type="button" className={clsx(styles.label, 't-mono')} onClick={() => { setChosen(span.spanId === chosen ? undefined : span.spanId); onSelect(span.stepId); }}>
+                        {depth === 0 && <span className="c-faint">{span.stepId}</span>}
+                        {span.name}
                       </button>
-                    ) : <span className={styles.fold} />}
-                    <button type="button" className={clsx(styles.label, 't-mono')} onClick={() => { setChosen(span.spanId); onSelect(span.stepId); }}>
-                      {depth === 0 && <span className="c-faint">{span.stepId}</span>}
-                      {span.name}
-                    </button>
-                  </span>
-                  <span className={styles.track} role="cell">
-                    <span className={styles.bar} style={{ '--from': (start - view.from) / length, '--share': (end - start) / length } as CSSProperties} />
-                  </span>
-                  <span className={clsx(styles.number, 't-mono')} role="cell">{formatSpan(end - start)}</span>
-                  <span className={clsx(styles.number, 't-mono', value === undefined && 'c-faint')} role="cell">{value?.toLocaleString() ?? '–'}</span>
-                </div>
+                    </span>
+                    <span className={styles.track} role="cell">
+                      <span className={styles.bar} style={{ '--from': (start - view.from) / length, '--share': (end - start) / length } as CSSProperties} />
+                    </span>
+                    <span className={clsx(styles.number, 't-mono')} role="cell">{formatSpan(end - start)}</span>
+                    <span className={clsx(styles.number, 't-mono', value === undefined && 'c-faint')} role="cell">{value?.toLocaleString() ?? '–'}</span>
+                  </div>
+                  {span.spanId === chosen && dropdown && <div role="row"><DropdownDetail>{chosenDetail}</DropdownDetail></div>}
+                </Fragment>
               );
             })}
           </div>

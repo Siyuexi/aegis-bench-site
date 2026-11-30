@@ -4,10 +4,12 @@ import type { ConsoleTaskDetail, ReferenceFile, TaskGrading } from '../../api/ty
 import { CodeView } from '../../ui/code';
 import { FactList, HintedHeading, Tag } from '../../ui/content';
 import content from '../../ui/content.module.css';
+import { useDetailLayout } from '../../ui/detailLayout';
 import { languageOf } from '../../ui/highlight';
 import { InfoHint } from '../../ui/hint';
 import { ArrowIcon } from '../../ui/icons';
 import { SourceFile } from '../../ui/source';
+import { DetailSplit, DropdownDetail } from '../../ui/split';
 import { formatSize } from './files';
 import styles from './TaskContent.module.css';
 
@@ -93,27 +95,47 @@ export function TaskGradingDetail({ grading }: { grading: TaskGrading }) {
   );
 }
 
-export function TaskReferenceFiles({ files }: { files: ReferenceFile[] }) {
+/**
+ * The reference answer's files, listed by name, size and why the public site withholds them; a file opens to its text
+ * beside the list, or under its row where there is no room.
+ */
+export function TaskReferenceFiles({ files, open, onOpen }: { files: ReferenceFile[]; open: string | undefined; onOpen: (path: string | undefined) => void }) {
   const { t } = useTranslation();
+  const dropdown = useDetailLayout() === 'dropdown';
+  const chosen = files.find(({ file }) => file.path === open);
   return (
-    <ul className={styles.references}>
-      {files.map(({ reason, file }) => (
-        <li key={file.path}>
-          {/* A file is listed by name and size and opens in place to its text. */}
-          <details className={styles.reference}>
-            <summary className={styles.fileHead}>
-              <span className={styles.chevron}><ArrowIcon direction="right" /></span>
-              <span className="t-mono">{file.path}</span>
-              <span className="t-micro c-faint">{formatSize(file.size)}</span>
-              <span className={styles.reason}>
-                <Tag>{t(`console.task.reference.reason.${reason}`)}</Tag>
-                <InfoHint label={t('ui.about', { subject: t(`console.task.reference.reason.${reason}`) })}>{t(`console.task.reference.note.${reason}`)}</InfoHint>
-              </span>
-            </summary>
-            {file.text === undefined ? <p className="t-micro c-faint">{t('tasks.binary')}</p> : <SourceFile path={file.path} text={file.text} />}
-          </details>
-        </li>
-      ))}
-    </ul>
+    <DetailSplit
+      title={chosen && <span className="t-mono">{chosen.file.path}</span>} onClose={() => onOpen(undefined)}
+      detail={chosen && <ReferenceText file={chosen.file} />}
+      list={(
+        <ul className={styles.references}>
+          {files.map(({ reason, file }) => {
+            const current = file.path === open;
+            return (
+              <li key={file.path}>
+                <div className={styles.reference}>
+                  <button type="button" className={styles.fileHead} aria-expanded={current} onClick={() => onOpen(current ? undefined : file.path)}>
+                    <span className={styles.chevron}><ArrowIcon direction="right" /></span>
+                    <span className={clsx(styles.path, 't-mono')}>{file.path}</span>
+                    <span className="t-micro c-faint">{formatSize(file.size)}</span>
+                  </button>
+                  <span className={styles.reason}>
+                    <Tag>{t(`console.task.reference.reason.${reason}`)}</Tag>
+                    <InfoHint label={t('ui.about', { subject: t(`console.task.reference.reason.${reason}`) })}>{t(`console.task.reference.note.${reason}`)}</InfoHint>
+                  </span>
+                </div>
+                {current && dropdown && <DropdownDetail><ReferenceText file={file} /></DropdownDetail>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    />
   );
+}
+
+/** A reference file's text: a patch as a diff, any other file as numbered source. */
+export function ReferenceText({ file }: { file: ReferenceFile['file'] }) {
+  const { t } = useTranslation();
+  return file.text === undefined ? <p className="t-micro c-faint">{t('tasks.binary')}</p> : <SourceFile path={file.path} text={file.text} />;
 }

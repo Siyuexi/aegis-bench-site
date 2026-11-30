@@ -4,15 +4,18 @@
 .prose { white-space: pre-wrap; }
 
 .links { display: flex; flex-wrap: wrap; gap: var(--space-5); }
+.output { display: grid; gap: var(--space-5); }
 .summary { display: flex; align-items: center; gap: var(--space-4); }
 .total { display: flex; align-items: center; gap: var(--space-1); }
 .summary > a { margin-left: auto; }
 
-/* A check's detail lines up under its title, past the number column and the gap. */
 .checks { --check-number: 2.75rem; --columns: var(--check-number) 1fr 9.5rem 4.5rem; }
 .checkRow { width: 100%; padding: var(--space-3) 0; text-align: left; }
 .checkRow:not([role="row"]) { cursor: pointer; }
-.checkDetail { display: grid; gap: var(--space-2); padding: var(--space-2) 0 var(--space-4) calc(var(--check-number) + var(--space-3)); border-bottom: var(--rule-hairline); }
+.checkRow[aria-expanded="true"] { background: var(--row-chosen); }
+/* A title too long for a list squeezed by the detail pane keeps to one line; the pane shows it whole. */
+.checkTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.checkDetail { display: grid; gap: var(--space-2); }
 
 .failedList li { display: grid; grid-template-columns: var(--size-dot) 1fr auto; gap: var(--space-3); align-items: start; padding: var(--space-3) 0; border-bottom: var(--rule-hairline); }
 .failedList button { white-space: nowrap; }
@@ -23,5 +26,4 @@
   .header { padding-top: 0; }
   .checks { --check-number: 2.25rem; --columns: var(--check-number) 1fr 4rem; }
   .checks .checkRow > :nth-child(3) { display: none; }
-  .checkDetail { padding-left: 0; }
 }

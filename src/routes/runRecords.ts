@@ -9,11 +9,15 @@ import { SITE_ROUTES } from './site';
 export const RUN_TABS = ['input', 'output', 'grading', 'failure', 'trajectory'] as const;
 export type RunTab = (typeof RUN_TABS)[number];
 
-/** Which view of a run is shown: its tab and, within it, the step or check it opens, and how the trajectory is shown. */
+/**
+ * Which view of a run is shown: its tab and, within it, the step, check or changed file it opens, and how the
+ * trajectory is shown.
+ */
 export interface RunView {
   tab: RunTab;
   step?: number;
   check?: string;
+  file?: string;
   display?: TrajectoryDisplay;
 }
 
@@ -76,13 +80,14 @@ export interface RunRecordsQuery extends ComparisonView {
   tab?: RunTab;
   step?: number;
   check?: string;
+  file?: string;
   display?: TrajectoryDisplay;
 }
 
 /** Every parameter the page keeps in its address, with the value the address leaves unsaid. */
 export const RUN_RECORDS_PARAMS: AddressTable<RunRecordsQuery> = {
   by: 'task', q: '', combination: undefined, outcome: undefined, task: undefined, mode: 'runs', run: undefined, tab: undefined, step: undefined,
-  check: undefined, display: undefined, ...EMPTY_COMPARISON,
+  check: undefined, file: undefined, display: undefined, ...EMPTY_COMPARISON,
 };
 
 /** The page's state from its address; a value outside its set fails the page rather than showing nothing. */
@@ -91,7 +96,7 @@ export function parseRunRecordsQuery(params: URLSearchParams): RunRecordsQuery {
     by: parseChoice(params, 'by', RUN_RECORD_VIEWS) ?? RUN_RECORDS_PARAMS.by, q: params.get('q') ?? '', combination: params.get('combination') ?? undefined,
     outcome: parseChoice(params, 'outcome', OUTCOME_FILTERS), task: params.get('task') ?? undefined, mode: parseChoice(params, 'mode', TASK_MODES) ?? RUN_RECORDS_PARAMS.mode,
     run: params.get('run') ?? undefined, tab: parseChoice(params, 'tab', RUN_TABS), step: parseStep(params), check: params.get('check') ?? undefined,
-    display: parseChoice(params, 'display', trajectoryDisplayValues), ...parseComparisonView(params),
+    file: params.get('file') ?? undefined, display: parseChoice(params, 'display', trajectoryDisplayValues), ...parseComparisonView(params),
   };
 }
 
@@ -106,11 +111,11 @@ export function withRecordsView(query: RunRecordsQuery, by: RunRecordsView): Run
 
 /** Choosing a task, a run or a filter starts the views below it afresh; a comparison belongs to its task. */
 export function withTask(query: RunRecordsQuery, task: string | undefined): RunRecordsQuery {
-  return { ...query, task, run: undefined, tab: undefined, step: undefined, check: undefined, ...EMPTY_COMPARISON };
+  return { ...query, task, run: undefined, tab: undefined, step: undefined, check: undefined, file: undefined, ...EMPTY_COMPARISON };
 }
 
 export function withRun(query: RunRecordsQuery, run: string | undefined): RunRecordsQuery {
-  return { ...query, run, tab: undefined, step: undefined, check: undefined };
+  return { ...query, run, tab: undefined, step: undefined, check: undefined, file: undefined };
 }
 
 /** The model view's choice of combination, which starts its tasks afresh. */
@@ -135,9 +140,9 @@ export function withMode(query: RunRecordsQuery, mode: TaskMode, runInView: stri
   return { ...query, mode, run: runInView, compared: [...query.compared, ...startWith] };
 }
 
-/** The detail's tab and, within it, the step or check it opens and how the trajectory is shown. */
+/** The detail's tab and, within it, the step, check or file it opens and how the trajectory is shown. */
 export function withDetail(query: RunRecordsQuery, view: RunView): RunRecordsQuery {
-  return { ...query, tab: view.tab, step: view.step, check: view.check, display: view.display };
+  return { ...query, tab: view.tab, step: view.step, check: view.check, file: view.file, display: view.display };
 }
 
 /** A wide window shows the three panes together; a narrow one shows one level at a time, from the list of tasks or combinations. */

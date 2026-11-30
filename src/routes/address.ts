@@ -64,6 +64,18 @@ export function parseStep(params: URLSearchParams): number | undefined {
   return Number(raw);
 }
 
+/** A row of a list counted from 0, such as a run's event; anything else fails the page. */
+export function parseIndex(params: URLSearchParams, name: string): number | undefined {
+  const raw = params.get(name);
+  if (raw === null) {
+    return undefined;
+  }
+  if (!/^(0|[1-9]\d*)$/.test(raw)) {
+    throw new Error(`no ${name} ${raw}`);
+  }
+  return Number(raw);
+}
+
 /** What a route tells its layout: a page that fills the window below the bar scrolls inside its own panes, and the layout leaves its footer out. */
 export interface RouteHandle {
   fillsWindow?: boolean;

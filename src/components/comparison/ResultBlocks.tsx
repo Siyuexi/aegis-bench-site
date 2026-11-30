@@ -19,16 +19,9 @@ import styles from './ResultBlocks.module.css';
 export function FileChanges({ comparison, expanded, onExpand }: BlockProps) {
   const { t } = useTranslation();
   const { runs, files } = comparison;
-  const keys = files.map(file => rowKeyOf('file', file.path));
-  const allOpen = keys.length > 0 && keys.every(key => expanded.includes(key));
-  const toggleAll = files.length > 1 && (
-    <TextLink className="t-micro" expanded={allOpen} onClick={() => onExpand(keys)}>
-      {allOpen ? t('compare.collapseAll') : t('compare.expandAll')}
-    </TextLink>
-  );
   return (
     <>
-      <BlockHead title={t('compare.blocks.fileChanges.title')} hint={t('compare.blocks.fileChanges.hint')} aside={toggleAll}>
+      <BlockHead title={t('compare.blocks.fileChanges.title')} hint={t('compare.blocks.fileChanges.hint')}>
         {runs.map(({ id, submission }) => (
           <Cell key={id}>
             <span className={styles.figures}>
@@ -40,10 +33,10 @@ export function FileChanges({ comparison, expanded, onExpand }: BlockProps) {
       </BlockHead>
       {files.map(file => {
         const key = rowKeyOf('file', file.path);
-        const open = expanded.includes(key);
+        const open = expanded === key;
         return (
           <Fragment key={file.path}>
-            <ItemRow label={<span className={styles.path}>{file.path}</span>} differs={file.differs === true} expanded={open} onToggle={() => onExpand([key])}>
+            <ItemRow label={<span className={styles.path}>{file.path}</span>} differs={file.differs === true} expanded={open} onToggle={() => onExpand(key)}>
               {runs.map(run => {
                 const change = file.changes.find(candidate => candidate.runId === run.id);
                 return change ? (
@@ -142,12 +135,12 @@ export function Checks({ comparison, expanded, onExpand, allChecks, onAllChecks 
       )}
       {(allChecks ? checks : differing).map(check => {
         const key = rowKeyOf('check', check.id);
-        const open = expanded.includes(key);
+        const open = expanded === key;
         // Only a check some run produced something for has anything to open to.
         const said = check.verdicts.some(verdict => verdict.observed || verdict.detail);
         return (
           <Fragment key={check.id}>
-            <ItemRow label={<CheckLabel check={check} />} differs={check.differs} expanded={open} onToggle={said ? () => onExpand([key]) : undefined}>
+            <ItemRow label={<CheckLabel check={check} />} differs={check.differs} expanded={open} onToggle={said ? () => onExpand(key) : undefined}>
               {runs.map(run => <VerdictCell key={run.id} verdict={check.verdicts.find(verdict => verdict.runId === run.id)} />)}
             </ItemRow>
             {open && (
@@ -159,10 +152,10 @@ export function Checks({ comparison, expanded, onExpand, allChecks, onAllChecks 
         );
       })}
       {runs.some(run => run.review) && (
-        <ItemRow label={<span className="t-small">{t('compare.review')}</span>} differs={false} expanded={expanded.includes(reviewKey)} onToggle={() => onExpand([reviewKey])}>
+        <ItemRow label={<span className="t-small">{t('compare.review')}</span>} differs={false} expanded={expanded === reviewKey} onToggle={() => onExpand(reviewKey)}>
           {runs.map(run => (
             <Cell key={run.id} tone={run.review ? undefined : 'empty'}>
-              {run.review && <p className={clsx(styles.said, !expanded.includes(reviewKey) && styles.clampedShort)}>{run.review.text}</p>}
+              {run.review && <p className={clsx(styles.said, expanded !== reviewKey && styles.clampedShort)}>{run.review.text}</p>}
             </Cell>
           ))}
         </ItemRow>
@@ -175,9 +168,9 @@ export function Checks({ comparison, expanded, onExpand, allChecks, onAllChecks 
 export function Reply({ comparison, expanded, onExpand }: BlockProps) {
   const { t } = useTranslation();
   const key = rowKeyOf('reply');
-  const open = expanded.includes(key);
+  const open = expanded === key;
   const toggle = (
-    <TextLink className="t-micro" expanded={open} onClick={() => onExpand([key])}>
+    <TextLink className="t-micro" expanded={open} onClick={() => onExpand(key)}>
       {open ? t('compare.collapseReply') : t('compare.expandReply')}
     </TextLink>
   );

@@ -8,8 +8,10 @@ import { CodeView } from '../../ui/code';
 import { FactList } from '../../ui/content';
 import content from '../../ui/content.module.css';
 import { TextLink } from '../../ui/controls';
+import { useDetailLayout } from '../../ui/detailLayout';
 import { languageOf } from '../../ui/highlight';
 import { InfoHint } from '../../ui/hint';
+import { DetailSplit, DropdownDetail } from '../../ui/split';
 import table from '../../ui/table.module.css';
 import { VendorBadge } from '../model/ModelBadge';
 import { combinationName, formatCost } from '../result/presentation';
@@ -17,7 +19,7 @@ import { RUN_OUTPUT_BLOCKS } from './blocks';
 import { DetailSection } from './DetailSection';
 import { HuggingFaceLink } from './HuggingFace';
 import { OutcomeBadge, OutcomeText } from './Outcome';
-import type { OutputBlockProps } from './OutputBlocks';
+import { FilePatch, type OutputBlockProps } from './OutputBlocks';
 import styles from './RunDetail.module.css';
 
 export function RunHeader({ run }: { run: RunDetail }) {
@@ -81,25 +83,38 @@ export function InputTab({ run, filePath }: { run: RunDetail; filePath: TaskFile
   );
 }
 
-/** What the model produced: the parts the run's benchmark shows, in its order, then the files the task asks for. */
-export function OutputTab({ run, onStep }: OutputBlockProps) {
+/**
+ * What the model produced: the parts the run's benchmark shows, in its order, then the files the task asks for. A
+ * changed file opens to its diff beside them.
+ */
+export function OutputTab({ run, onStep, file, onFile }: Omit<OutputBlockProps, 'squeezed'>) {
   const { t } = useTranslation();
+  const squeezed = useDetailLayout() === 'split' && file !== undefined;
   return (
-    <>
-      {run.outputBlocks.map(block => {
-        const Block = RUN_OUTPUT_BLOCKS[block];
-        return <Block key={block} run={run} onStep={onStep} />;
-      })}
-      <div className={styles.links}>
-        {run.output.artifacts.map(artifact => <TextLink key={artifact.name} className="t-micro" href={artifact.url}>{t('runs.output.artifact', { name: artifact.name })}</TextLink>)}
-      </div>
-    </>
+    <DetailSplit
+      title={<span className="t-mono">{file}</span>} onClose={() => onFile(undefined)}
+      detail={file === undefined ? undefined : <FilePatch run={run} path={file} />}
+      list={(
+        <div className={styles.output}>
+          {run.outputBlocks.map(block => {
+            const Block = RUN_OUTPUT_BLOCKS[block];
+            return <Block key={block} run={run} onStep={onStep} file={file} onFile={onFile} squeezed={squeezed} />;
+          })}
+          <div className={styles.links}>
+            {run.output.artifacts.map(artifact => <TextLink key={artifact.name} className="t-micro" href={artifact.url}>{t('runs.output.artifact', { name: artifact.name })}</TextLink>)}
+          </div>
+        </div>
+      )}
+    />
   );
 }
 
+/** Each check of the run with its verdict; a check opens to its rubric, its code and what the run produced, beside the list. */
 export function GradingTab({ run, filePath, check, onCheck }: { run: RunDetail; filePath: TaskFilePath; check: string | undefined; onCheck: (id: string | undefined) => void }) {
   const { t } = useTranslation();
   const { grading } = run;
+  const dropdown = useDetailLayout() === 'dropdown';
+  const chosen = grading.checks.find(item => item.id === check);
   return (
     <>
       <div className={styles.summary}>
@@ -111,39 +126,51 @@ export function GradingTab({ run, filePath, check, onCheck }: { run: RunDetail; 
         {grading.total > grading.passCount && <span className="t-micro c-bad">{t('runs.grading.failed', { count: grading.total - grading.passCount })}</span>}
         <TextLink className="t-micro" href={grading.codeUrl}>{t('runs.grading.downloadCode')}</TextLink>
       </div>
-      <div className={clsx(table.table, styles.checks)} role="table" aria-label={t('runs.grading.checks')}>
-        <div className={clsx(table.row, table.head, styles.checkRow, 't-micro c-faint')} role="row">
-          <span role="columnheader">{t('runs.grading.id')}</span><span role="columnheader">{t('runs.grading.check')}</span>
-          <span role="columnheader">{t('runs.grading.method')}</span><span role="columnheader">{t('runs.grading.result')}</span>
-        </div>
-        {grading.checks.map(item => {
-          const open = check === item.id;
-          return (
-            <div key={item.id} role="row">
-              <button type="button" className={clsx(table.row, table.link, styles.checkRow)} onClick={() => onCheck(open ? undefined : item.id)} aria-expanded={open}>
-                <span className="t-mono c-faint">{item.id}</span>
-                <span className="t-small">{item.title}</span>
-                <span className="t-micro c-muted">{t(`runs.method.${item.method}`)}{item.samples ? t('runs.grading.samples', { count: item.samples }) : ''}</span>
-                <span className="t-micro"><OutcomeText outcome={item.passed ? 'passed' : 'failed'}>{t(`runs.outcome.${item.passed ? 'passed' : 'failed'}`)}</OutcomeText></span>
-              </button>
-              {open && (
-                <div className={styles.checkDetail}>
-                  {item.rubric && <p className="t-small c-muted">{t('runs.grading.rubric', { rubric: item.rubric })}</p>}
-                  {item.code && (
-                    <>
-                      <TextLink className="t-mono" to={filePath(item.code.path)}>{item.code.path}</TextLink>
-                      <CodeView text={item.code.source} language={languageOf(item.code.path)} />
-                    </>
-                  )}
-                  {!item.code && !item.rubric && <p className="t-micro c-faint">{t('runs.grading.codeInPackage')}</p>}
-                  {item.observed && <p className={clsx('t-micro', item.passed ? 'c-muted' : 'c-bad')}>{t('runs.grading.observed', { observed: item.observed })}</p>}
-                </div>
-              )}
+      <DetailSplit
+        title={chosen && <><span className="t-mono c-faint">{chosen.id}</span> {chosen.title}</>} onClose={() => onCheck(undefined)}
+        detail={chosen && <CheckDetail check={chosen} filePath={filePath} />}
+        list={(
+          <div className={clsx(table.table, styles.checks)} role="table" aria-label={t('runs.grading.checks')}>
+            <div className={clsx(table.row, table.head, styles.checkRow, 't-micro c-faint')} role="row">
+              <span role="columnheader">{t('runs.grading.id')}</span><span role="columnheader">{t('runs.grading.check')}</span>
+              <span role="columnheader">{t('runs.grading.method')}</span><span role="columnheader">{t('runs.grading.result')}</span>
             </div>
-          );
-        })}
-      </div>
+            {grading.checks.map(item => {
+              const open = check === item.id;
+              return (
+                <div key={item.id} role="row">
+                  <button type="button" className={clsx(table.row, table.link, styles.checkRow)} onClick={() => onCheck(open ? undefined : item.id)} aria-expanded={open}>
+                    <span className="t-mono c-faint">{item.id}</span>
+                    <span className={clsx(styles.checkTitle, 't-small')}>{item.title}</span>
+                    <span className="t-micro c-muted">{t(`runs.method.${item.method}`)}{item.samples ? t('runs.grading.samples', { count: item.samples }) : ''}</span>
+                    <span className="t-micro"><OutcomeText outcome={item.passed ? 'passed' : 'failed'}>{t(`runs.outcome.${item.passed ? 'passed' : 'failed'}`)}</OutcomeText></span>
+                  </button>
+                  {open && dropdown && <DropdownDetail><CheckDetail check={item} filePath={filePath} /></DropdownDetail>}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      />
     </>
+  );
+}
+
+/** What a check holds beyond its row: the rubric a model review follows, the code a script runs, and what this run produced. */
+export function CheckDetail({ check, filePath }: { check: RunDetail['grading']['checks'][number]; filePath: TaskFilePath }) {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.checkDetail}>
+      {check.rubric && <p className="t-small c-muted">{t('runs.grading.rubric', { rubric: check.rubric })}</p>}
+      {check.code && (
+        <>
+          <TextLink className="t-mono" to={filePath(check.code.path)}>{check.code.path}</TextLink>
+          <CodeView text={check.code.source} language={languageOf(check.code.path)} />
+        </>
+      )}
+      {!check.code && !check.rubric && <p className="t-micro c-faint">{t('runs.grading.codeInPackage')}</p>}
+      {check.observed && <p className={clsx('t-micro', check.passed ? 'c-muted' : 'c-bad')}>{t('runs.grading.observed', { observed: check.observed })}</p>}
+    </div>
   );
 }
 

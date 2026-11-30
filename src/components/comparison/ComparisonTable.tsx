@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useBringToTop } from '../../ui/detailLayout';
 import { InfoHint } from '../../ui/hint';
 import { ArrowIcon } from '../../ui/icons';
 import table from '../../ui/table.module.css';
@@ -53,11 +54,12 @@ export function ItemRow({ label, differs, expanded, onToggle, children }: { labe
   );
 }
 
-/** What an item row opens to: a cell per run beneath its own. */
+/** What an item row opens to: a cell per run beneath its own; opening it brings its row to the top of the window. */
 export function ExpansionRow({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
+  const row = useBringToTop<HTMLDivElement>(element => element.previousElementSibling);
   return (
-    <div className={clsx(styles.row, styles.expansion)} role="row">
+    <div ref={row} className={clsx(styles.row, styles.expansion)} role="row">
       <div className={styles.label} role="rowheader"><span className="visually-hidden">{t('compare.expansion')}</span></div>
       {children}
     </div>

@@ -28,6 +28,9 @@ import { RunEventsTab } from './RunEventsTab';
 import { RunHuntsTab } from './RunHuntsTab';
 import styles from './RunDetailPage.module.css';
 
+/** The tabs whose lists open a detail beside them, so they take the page's whole width. */
+const SPLIT_TABS: ConsoleRunTab[] = ['output', 'grading', 'trajectory', 'events'];
+
 /**
  * A run in the console: the public run's five views of what the model received, produced and was graded on, and three
  * of the records behind them, the trajectory's raw events, what the run consumed and what the trajectory analyses found.
@@ -41,8 +44,8 @@ export function RunDetailPage() {
   const run = useConsoleRun(runId);
   useNamePublicCounterpart(publicRunCounterpartOf(run));
   const view = parseConsoleRunView(params, defaultRunTab(run));
-  // Opening a view starts at its own step or check; the events' filter, the hunt and the other parts of the address stay.
-  const onView = (next: Partial<ConsoleRunView>) => setParams(searchOf(RUN_VIEW_PARAMS, { ...view, step: undefined, check: undefined, ...next }), { replace: true, preventScrollReset: true });
+  // Opening a view starts at its own step, check, file or event; the events' filter, the hunt and the other parts of the address stay.
+  const onView = (next: Partial<ConsoleRunView>) => setParams(searchOf(RUN_VIEW_PARAMS, { ...view, step: undefined, check: undefined, file: undefined, event: undefined, ...next }), { replace: true, preventScrollReset: true });
   // The task opens kept to this run's combination; the comparison sets the run beside every combination's on purpose.
   const combination = { model: run.model.id, harness: run.harness.id };
   return (
@@ -75,7 +78,7 @@ export function RunDetailPage() {
         labelOf={tab => (isRunTab(tab) ? t(`runs.tab.${tab}`) : t(`console.run.tab.${tab}`))}
         onSelect={tab => onView({ tab })}
       />
-      <div className={styles.panel} role="tabpanel" data-wide={view.tab === 'trajectory' ? '' : undefined}>
+      <div className={styles.panel} role="tabpanel" data-wide={SPLIT_TABS.includes(view.tab) ? '' : undefined}>
         <HuggingFaceBoundary resetKey={view.tab}>
           <Suspense fallback={<Loading />}>
             <RunTabContent benchmark={benchmark} run={run} view={view} onView={onView} />
