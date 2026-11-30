@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useConsoleBenchmark, useConsoleRun, useConsoleRunReplay, useConsoleTrajectories } from '../../../api/consoleClient';
 import type { WorldNode } from '../../../api/types';
-import { eventsByStep, footprintNodes, frameAt, layerTouchesByStep, nodeOfChange, unfoldedNodes } from '../../../components/replay/frame';
+import { eventsByStep, footprintFrame, footprintNodes, frameAt, layerTouchesByStep, nodeOfChange, unfoldedNodes } from '../../../components/replay/frame';
 import { childrenOf } from '../../../components/replay/layout';
 import { NodePanel } from '../../../components/replay/NodePanel';
 import { editAt, firstLineOf, nodeSignalsOf, seenViewOf, stepClockOf } from '../../../components/replay/panel';
@@ -100,6 +100,7 @@ export function RunReplayPage() {
   ]);
   const wholeLayers = new Set(layers.filter(layer => layer.drawnWhole).map(layer => layer.id));
   const inView = (view.view === 'footprint' ? footprintNodes(frame, wholeLayers) : frame.nodes).filter(node => !view.hidden.includes(node.layer));
+  const drawn = view.view === 'footprint' ? footprintFrame(frame) : frame;
   const folded = new Set(view.folded);
   const unfolded = unfoldedNodes(inView, folded);
   const touchesByNode = Map.groupBy(footprint.touches.filter(touch => touch.step <= step), touch => touch.node);
@@ -160,7 +161,7 @@ export function RunReplayPage() {
               );
             })}
           </div>
-          <ReplayLegend storageKey={REPLAY_LEGEND_KEY} />
+          <ReplayLegend storageKey={REPLAY_LEGEND_KEY} view={view.view} />
           <IconButton label={t(fullscreen ? 'console.replay.leaveFullscreen' : 'console.replay.fullscreen')} onClick={() => setFullscreen(!fullscreen)}>
             <FullscreenIcon leave={fullscreen} />
           </IconButton>
@@ -179,7 +180,7 @@ export function RunReplayPage() {
           onResize={setTrajectoryWidth} onReset={() => setTrajectoryWidth(TRAJECTORY_WIDTH)}
         />
         <ReplayCanvas
-          layers={shownLayers} frame={frame} nodes={unfolded.nodes} parents={new Set(childrenOf(inView).keys())} folded={folded} hidden={unfolded.hidden} touchesByNode={touchesByNode}
+          layers={shownLayers} frame={drawn} nodes={unfolded.nodes} parents={new Set(childrenOf(inView).keys())} folded={folded} hidden={unfolded.hidden} touchesByNode={touchesByNode}
           selected={view.node} onSelect={onSelect} onFold={id => onView({ folded: toggled(view.folded, id) })}
         />
         {selected && (

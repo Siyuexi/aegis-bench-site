@@ -146,6 +146,18 @@ export function footprintNodes(frame: ReplayFrame, wholeLayers: ReadonlySet<stri
 }
 
 /**
+ * A frame as the footprint view marks it, by what the agent did alone: no node is marked as linked, and a link across
+ * layers joins only two nodes the current step touched both of.
+ */
+export function footprintFrame(frame: ReplayFrame): ReplayFrame {
+  return {
+    ...frame,
+    marks: new Map([...frame.marks].map(([id, mark]) => [id, mark === 'linked' ? frame.history.get(id) ?? 'untouched' : mark])),
+    links: frame.links.filter(edge => frame.current.has(edge.from) && frame.current.has(edge.to)),
+  };
+}
+
+/**
  * Where the run's attention is at a step, among the nodes drawn: the node the step touched most strongly, or, when the
  * step touched none of them, the node touched last before it.
  */

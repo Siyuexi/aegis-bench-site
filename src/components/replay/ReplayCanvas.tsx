@@ -89,7 +89,7 @@ export function ReplayCanvas({ layers, frame, nodes, parents, folded, hidden, to
     const source = frame.current.has(edge.from) ? edge.from : edge.to;
     const target = source === edge.from ? edge.to : edge.from;
     const [from, to] = [rects.get(source), rects.get(target)];
-    return from && to ? [{ key: `${edge.from} ${edge.to}`, d: across(from, to), kind: frame.current.get(source) }] : [];
+    return from && to ? [{ key: `${edge.from} ${edge.to}`, d: across(from, to, drawing.bands), kind: frame.current.get(source) }] : [];
   });
 
   // What the last frame drew and this one does not fades out where it was before the nodes move. A line is the same
@@ -238,7 +238,7 @@ export function ReplayCanvas({ layers, frame, nodes, parents, folded, hidden, to
                 </g>
               ))}
               {leaving.lines.map(line => <path key={`leaving ${pathKey(line)}`} d={line.d} transform={`translate(${line.x} ${line.y})`} className={styles[line.kind]} data-leaving="" />)}
-              {links.map(link => <path key={pathKey(link)} d={link.d} pathLength={1} className={styles.link} data-kind={link.kind} />)}
+              {links.map(link => <path key={pathKey(link)} d={link.d} className={styles.link} data-kind={link.kind} />)}
               {leaving.links.map(link => <path key={`leaving ${pathKey(link)}`} d={link.d} className={styles.link} data-kind={link.kind} data-leaving="" />)}
             </svg>
             {drawing.bands.flatMap(({ layer, origin, placement }) => placement.boxes.map(entry => (

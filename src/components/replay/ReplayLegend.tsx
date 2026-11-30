@@ -1,44 +1,67 @@
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { touchKindValues } from '../../api/schema';
+import type { TouchKind } from '../../api/types';
+import type { ReplayViewMode } from '../../routes/consoleReplay';
 import { Legend, LegendGroup, LegendRow } from '../../ui/legend';
 import { ChangeBadge } from './ChangeBadge';
-import { CHANGE_MARKS } from './frame';
+import { CHANGE_MARKS, type NodeMark } from './frame';
+import canvas from './ReplayCanvas.module.css';
 import marks from './marks.module.css';
 import styles from './ReplayLegend.module.css';
 
 /** Where the browser keeps that the reader has seen the replay's legend. */
 export const REPLAY_LEGEND_KEY = 'aegis.legend.replay';
 
-/** The marks a legend explains, each drawn as the canvas draws it. */
-const LEGEND_NODES = [
-  { key: 'untouched', mark: 'untouched' },
-  { key: 'seen', mark: 'seen' },
-  { key: 'read', mark: 'read' },
-  { key: 'write', mark: 'write' },
-  { key: 'current', mark: 'untouched', current: 'write' },
-  { key: 'linked', mark: 'linked' },
-  { key: 'removed', mark: 'removed' },
+/** The marks besides a touch that a view draws: the footprint draws only what the agent did, so no node is linked there. */
+const OTHER_MARKS: Record<ReplayViewMode, NodeMark[]> = {
+  footprint: ['untouched', 'removed'],
+  global: ['untouched', 'linked', 'removed'],
+};
+
+/** The lines a replay draws, each as a short stretch of its own path, in a box of this size; a link is drawn as a read's. */
+const LINE_SAMPLE = { width: 40, height: 16 };
+const LINE_SAMPLES = [
+  { line: 'guide', d: 'M 1 1 V 8 H 40' },
+  { line: 'edge', d: 'M 0 8 H 40' },
+  { line: 'link', d: 'M 0 3 H 20 V 13 H 40' },
 ] as const;
 
 /** The counts a layer shows, each under the word the count is shown with. */
 const LEGEND_COUNTS = ['visited', 'seen'] as const;
 
+/** A node's box as the canvas marks it, by what the run did to it so far and what the current step does. */
+export function NodeSample({ mark, current }: { mark: NodeMark; current?: TouchKind }) {
+  return <span className={clsx(marks.node, styles.node)} data-mark={mark} data-current={current}><span className="t-mono">node</span></span>;
+}
+
 /**
- * What the replay's marks mean, each drawn as the replay draws it: the nodes, a step's cells for the layers, the
- * events' changes, and how a layer's counts are counted.
+ * What the replay's marks mean, each drawn as the replay draws it: each way of touching a node in earlier steps and in
+ * the current one, the view's other marks, the lines, a step's cells for the layers, the events' changes, and how a
+ * layer's counts are counted.
  */
-export function ReplayLegend({ storageKey }: { storageKey: string }) {
+export function ReplayLegend({ storageKey, view }: { storageKey: string; view: ReplayViewMode }) {
   const { t } = useTranslation();
   return (
     <Legend storageKey={storageKey}>
       <LegendGroup caption={t('console.replay.legend.nodes')}>
-        {LEGEND_NODES.map(entry => (
+        <LegendRow mark={<span className={clsx(styles.pair, 't-micro c-faint')}><span>{t('console.replay.legend.steps.history')}</span><span>{t('console.replay.legend.steps.current')}</span></span>}>
+          {null}
+        </LegendRow>
+        {touchKindValues.map(kind => (
+          <LegendRow key={kind} mark={<span className={styles.pair}><NodeSample mark={kind} /><NodeSample mark="untouched" current={kind} /></span>}>
+            {t(`console.replay.legend.node.${kind}`)}
+          </LegendRow>
+        ))}
+        {OTHER_MARKS[view].map(mark => <LegendRow key={mark} mark={<NodeSample mark={mark} />}>{t(`console.replay.legend.node.${mark}`)}</LegendRow>)}
+      </LegendGroup>
+      <LegendGroup caption={t('console.replay.legend.lines')}>
+        {LINE_SAMPLES.map(({ line, d }) => (
           <LegendRow
-            key={entry.key}
-            mark={<span className={clsx(marks.node, styles.node)} data-mark={entry.mark} data-current={'current' in entry ? entry.current : undefined}><span className="t-mono">node</span></span>}
+            key={line}
+            mark={<svg width={LINE_SAMPLE.width} height={LINE_SAMPLE.height} aria-hidden="true"><path d={d} className={canvas[line]} data-kind={line === 'link' ? 'read' : undefined} /></svg>}
           >
-            {t(`console.replay.legend.node.${entry.key}`)}
+            {t(`console.replay.legend.line.${line}`)}
           </LegendRow>
         ))}
       </LegendGroup>

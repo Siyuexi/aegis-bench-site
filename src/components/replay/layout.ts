@@ -108,13 +108,20 @@ export function sideways(from: Rect, to: Rect): string {
   return `M ${x1} ${y1} C ${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`;
 }
 
-/** A curve between two boxes in different bands, leaving the one and entering the other on their facing sides. */
-export function across(from: Rect, to: Rect): string {
+/**
+ * A line at right angles between two nodes in different bands: out of the one's side that faces the other, along the
+ * empty foot of a band at the edge of the one's band that faces the other, and into the other's facing side.
+ */
+export function across(from: Placed, to: Placed, bands: Band[]): string {
+  const band = bands.find(candidate => candidate.layer.id === from.node.layer);
+  if (!band) {
+    throw new Error(`node ${from.node.id} lies in layer ${from.node.layer}, which no band draws`);
+  }
   const down = to.y > from.y;
   const [x1, y1] = [from.x + from.width / 2, down ? from.y + from.height : from.y];
   const [x2, y2] = [to.x + to.width / 2, down ? to.y : to.y + to.height];
-  const bend = (y2 - y1) / 2;
-  return `M ${x1} ${y1} C ${x1} ${y1 + bend} ${x2} ${y2 - bend} ${x2} ${y2}`;
+  const gap = (down ? band.top + band.height : band.top) - BAND_FOOT / 2;
+  return `M ${x1} ${y1} V ${gap} H ${x2} V ${y2}`;
 }
 
 /**

@@ -48,4 +48,7 @@ export const GLOSSARY: Record<string, Term> = {
   readOrWritten: { code: ['visited'], zh: '读写', en: 'read or written', drift: { zh: [/访问 \{\{\}\}/, /^访问$/], en: [/\bvisited\b/i] } },
   earlierSteps: { code: ['history'], zh: '过往步骤', en: 'earlier steps', drift: { zh: [/此前/, /过往轮次/], en: [/earlier rounds/i] } },
   currentStep: { code: ['current'], zh: '当前步骤', en: 'current step', drift: { zh: [/本步/, /当前轮次/], en: [/this step\b/i, /current round/i] } },
+  containment: { code: ['WorldNode.parent', 'guide'], zh: '归属', en: 'belongs to', drift: { zh: [], en: [] } },
+  layerRelation: { code: ['WorldEdge', 'edge'], zh: '同层关系', en: 'relation within a layer', drift: { zh: [], en: [] } },
+  crossLayerLink: { code: ['links', 'link'], zh: '跨层关联', en: 'link across layers', drift: { zh: [], en: [] } },
 };

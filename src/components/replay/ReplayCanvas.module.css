@@ -40,14 +40,14 @@
 .guide, .edge, .link { fill: none; stroke-linecap: round; }
 .guide, .edge { stroke: var(--border-hairline); stroke-width: var(--size-hairline); animation: fade-in var(--beat-in) var(--ease-out) calc(var(--beat-out) + var(--beat-move)) backwards; }
 .edge[data-touched] { stroke: var(--border-emphasis); }
-/* A link the step reaches across layers draws itself out from the node it acts on. */
-.link { stroke-width: var(--size-stroke); stroke-dasharray: 1; opacity: .85; animation: link-in var(--beat-in) var(--ease-out) calc(var(--beat-out) + var(--beat-move)) backwards; }
+/*
+ * A link the step reaches across layers is dashed and runs at right angles, so it reads as a relation the world records
+ * rather than one of the layer's own lines; it fades in with what comes.
+ */
+.link { stroke-width: var(--size-stroke); stroke-dasharray: var(--space-1) var(--space-1); stroke-linecap: butt; opacity: .85; animation: fade-in var(--beat-in) var(--ease-out) calc(var(--beat-out) + var(--beat-move)) backwards; }
 .link[data-kind="read"] { stroke: var(--replay-tool); }
 .link[data-kind="write"] { stroke: var(--replay-edit); }
-.lines [data-leaving] { stroke-dasharray: none; animation: fade-out var(--beat-out) var(--ease-out) forwards; }
-@keyframes link-in {
-  from { stroke-dashoffset: 1; }
-}
+.lines [data-leaving] { animation: fade-out var(--beat-out) var(--ease-out) forwards; }
 @keyframes fade-in {
   from { opacity: 0; }
 }

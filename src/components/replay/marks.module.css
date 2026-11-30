@@ -16,13 +16,25 @@
     background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out),
     box-shadow var(--duration-slow) var(--ease-out), opacity var(--duration-base) var(--ease-out);
 }
-.node[data-mark="seen"] { border-style: dashed; border-color: var(--text-muted); background: var(--bg-page); color: var(--text-muted); }
+.node[data-mark="seen"] { border-style: dashed; border-color: var(--text-faint); background: transparent; color: var(--text-muted); }
 .node[data-mark="read"] { --mark-color: var(--replay-tool); }
 .node[data-mark="write"] { --mark-color: var(--replay-edit); }
 .node:is([data-mark="read"], [data-mark="write"]) { border-color: var(--mark-color); background: color-mix(in srgb, var(--mark-color) 18%, var(--bg-page)); color: var(--text-main); }
 .node[data-mark="linked"] { border-color: var(--text-main); background: var(--bg-muted); color: var(--text-main); }
 .node[data-mark="removed"] { border-style: dashed; border-color: var(--text-faint); background: transparent; opacity: .5; text-decoration: line-through; }
-.node[data-current="seen"] { border-style: dashed; border-color: var(--text-main); color: var(--text-main); box-shadow: 0 0 0 var(--space-1) var(--bg-muted); }
+/*
+ * A node the current step only sees keeps the dashed edge of what is only visible, heavier and in the text colour, on a
+ * fill with the current step's halo. The heavier edge is an outline over the border, so the box keeps the width the
+ * layout measured.
+ */
+.node[data-current="seen"] {
+  border-color: transparent;
+  outline: var(--size-stroke) dashed var(--text-main);
+  outline-offset: calc(-1 * var(--size-hairline));
+  background: var(--bg-muted);
+  color: var(--text-main);
+  box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--border-emphasis) 35%, transparent);
+}
 .node[data-current="read"] { --mark-color: var(--replay-tool); }
 .node[data-current="write"] { --mark-color: var(--replay-edit); }
 .node:is([data-current="read"], [data-current="write"]) {
