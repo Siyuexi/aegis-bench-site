@@ -13,6 +13,9 @@ import type { WorldEdge, WorldLayer, WorldLayerShape, WorldNode } from '../../ap
  */
 export const NODE_HEIGHT = 24;
 export const MONO_ADVANCE = 6.6;
+
+/** Room past a label's exact width, since a canvas zoomed out rounds glyphs to its pixels and a label cut by a hair would end in an ellipsis. */
+export const LABEL_SLACK = 2;
 export const NODE_PADDING = 8;
 export const NODE_BORDER = 1;
 
@@ -94,7 +97,7 @@ export function microTextWidth(text: string): number {
 /** The width of a node's box: its label, the status word when it has one, and the toggle when it has children. */
 export function nodeWidth(label: string, status: string | undefined, toggles: boolean): number {
   const statusWidth = status === undefined ? 0 : STATUS_GAP + STATUS_DOT + STATUS_DOT_GAP + microTextWidth(status);
-  return Math.ceil(2 * NODE_BORDER + 2 * NODE_PADDING + label.length * MONO_ADVANCE + statusWidth + (toggles ? TOGGLE_SIZE + TOGGLE_GAP : 0));
+  return Math.ceil(2 * NODE_BORDER + 2 * NODE_PADDING + label.length * MONO_ADVANCE + LABEL_SLACK + statusWidth + (toggles ? TOGGLE_SIZE + TOGGLE_GAP : 0));
 }
 
 /** The children of each node, among the nodes given, in their order. */
