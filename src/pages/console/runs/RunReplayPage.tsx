@@ -4,7 +4,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { useConsoleBenchmark, useConsoleRun, useConsoleRunReplay, useConsoleTrajectories } from '../../../api/consoleClient';
 import type { WorldNode } from '../../../api/types';
 import { eventsByStep, footprintFrame, footprintNodes, frameAt, layerTouchesByStep, nodeOfChange, unfoldedNodes } from '../../../components/replay/frame';
-import { foldedFootprint, type FoldGroup } from '../../../components/replay/fold';
+import { FOLD_KEEP, FOLD_KEEP_MAX, FOLD_KEEP_MIN, foldedFootprint, type FoldGroup } from '../../../components/replay/fold';
 import { childrenOf } from '../../../components/replay/layout';
 import { NodePanel } from '../../../components/replay/NodePanel';
 import { editAt, firstLineOf, nodeSignalsOf, seenViewOf, stepClockOf } from '../../../components/replay/panel';
@@ -31,6 +31,9 @@ import styles from './RunReplayPage.module.css';
 /** Where the browser keeps the widths the reader gives the trajectory and the side panel, and the widths they start at. */
 export const TRAJECTORY_WIDTH_KEY = 'aegis.replay.trajectoryWidth';
 export const PANEL_WIDTH_KEY = 'aegis.replay.panelWidth';
+
+/** Where the browser keeps how many children of each kind the footprint's parents keep in view. */
+export const FOLD_KEEP_KEY = 'aegis.replay.foldKeep';
 export const TRAJECTORY_WIDTH = 400;
 export const PANEL_WIDTH = 380;
 
@@ -59,6 +62,7 @@ export function RunReplayPage() {
   const [maximized, setMaximized] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [fullscreen, setFullscreen] = useFullscreen();
+  const [keep, setKeep] = useStoredSize(FOLD_KEEP_KEY, FOLD_KEEP, FOLD_KEEP_MIN, FOLD_KEEP_MAX);
   const [body, bodyWidth] = useWidth<HTMLDivElement>();
   // Until the columns have laid out their room is unknown, and no width is cut down to fit it.
   const widest = (room: number) => (bodyWidth > 0 ? Math.max(COLUMN_MIN, room) : Number.POSITIVE_INFINITY);
@@ -76,14 +80,18 @@ export function RunReplayPage() {
   const next = stepIds.at(index + 1);
   const last = stepIds[stepIds.length - 1];
   const view: ReplayView = { ...parsed, step };
-  const onView = (change: Partial<ReplayView>) => setParams(replaySearch({ ...view, ...change }), { replace: true, preventScrollReset: true });
+  // The fold groups the reader opened stay open for the step they were opened at; the next step folds them again.
+  const onView = (change: Partial<ReplayView>) => {
+    const moved = change.step !== undefined && change.step !== step;
+    setParams(replaySearch({ ...view, ...(moved && { opened: [] }), ...change }), { replace: true, preventScrollReset: true });
+  };
 
   useEffect(() => {
     if (!playing || next === undefined) {
       return undefined;
     }
     const timer = setTimeout(() => {
-      setParams(current => replaySearch({ ...parseReplayView(current), step: next }), { replace: true, preventScrollReset: true });
+      setParams(current => replaySearch({ ...parseReplayView(current), step: next, opened: [] }), { replace: true, preventScrollReset: true });
       if (next === last) {
         setPlaying(false);
       }
@@ -102,11 +110,12 @@ export function RunReplayPage() {
   const wholeLayers = new Set(layers.filter(layer => layer.drawnWhole).map(layer => layer.id));
   const inView = (view.view === 'footprint' ? footprintNodes(frame, wholeLayers) : frame.nodes).filter(node => !view.hidden.includes(node.layer));
   const drawn = view.view === 'footprint' ? footprintFrame(frame) : frame;
-  // The footprint folds what earlier steps read or wrote; the whole world shows every node, as the reader folds it.
-  const grouped = view.view === 'footprint' ? foldedFootprint(inView, frame, layers, new Set(view.opened)) : { nodes: inView, groups: new Map<string, FoldGroup>() };
+  const touchesByNode = Map.groupBy(footprint.touches.filter(touch => touch.step <= step), touch => touch.node);
+  const lastStep = new Map([...touchesByNode].map(([id, touches]) => [id, touches[touches.length - 1].step]));
+  // The footprint folds what the run touched longer ago; the whole world shows every node, as the reader folds it.
+  const grouped = view.view === 'footprint' ? foldedFootprint(inView, frame, layers, lastStep, keep, new Set(view.opened)) : { nodes: inView, groups: new Map<string, FoldGroup>() };
   const folded = new Set(view.folded);
   const unfolded = unfoldedNodes(grouped.nodes, folded);
-  const touchesByNode = Map.groupBy(footprint.touches.filter(touch => touch.step <= step), touch => touch.node);
   const shownLayers = layers.filter(layer => !view.hidden.includes(layer.id));
   const nodeOf = (id: string) => {
     const node = frame.nodes.find(candidate => candidate.id === id) ?? everyNode.get(id);
@@ -164,7 +173,7 @@ export function RunReplayPage() {
               );
             })}
           </div>
-          <ReplayLegend storageKey={REPLAY_LEGEND_KEY} view={view.view} />
+          <ReplayLegend storageKey={REPLAY_LEGEND_KEY} view={view.view} keep={keep} onKeep={setKeep} />
           <IconButton label={t(fullscreen ? 'console.replay.leaveFullscreen' : 'console.replay.fullscreen')} onClick={() => setFullscreen(!fullscreen)}>
             <FullscreenIcon leave={fullscreen} />
           </IconButton>

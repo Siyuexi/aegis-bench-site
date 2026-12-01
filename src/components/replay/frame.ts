@@ -147,13 +147,13 @@ export function footprintNodes(frame: ReplayFrame, wholeLayers: ReadonlySet<stri
 
 /**
  * A frame as the footprint view marks it, by what the agent did alone: no node is marked as linked, and a link across
- * layers joins only two nodes the current step touched both of.
+ * layers is drawn only to a node the run has already touched, so it never leads out of the footprint.
  */
 export function footprintFrame(frame: ReplayFrame): ReplayFrame {
   return {
     ...frame,
     marks: new Map([...frame.marks].map(([id, mark]) => [id, mark === 'linked' ? frame.history.get(id) ?? 'untouched' : mark])),
-    links: frame.links.filter(edge => frame.current.has(edge.from) && frame.current.has(edge.to)),
+    links: frame.links.filter(edge => frame.history.has(edge.from) && frame.history.has(edge.to)),
   };
 }
 

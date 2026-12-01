@@ -541,7 +541,7 @@ export const consoleEn: ConsoleMessages = {
     unfold: 'Expand {{node}}',
     foldGroup: {
       open: 'Open the folded nodes',
-      hint: 'Folded nodes of one level: {{read}} read, {{write}} written, {{seen}} visible. Click to open a level.',
+      hint: 'Folded nodes of one level: {{read}} read, {{write}} written, {{seen}} visible.',
     },
     card: {
       touches_one: 'Touched once',
@@ -591,6 +591,8 @@ export const consoleEn: ConsoleMessages = {
       none: 'The run did not touch this node.',
     },
     legend: {
+      modes: 'Views',
+      mode: { footprint: 'The agent’s view: the nodes visible to it, and those it attends to', global: 'A view from above: the whole topology of the world' },
       nodes: 'Nodes',
       steps: { history: 'Earlier steps', current: 'Current step' },
       node: {
@@ -601,7 +603,10 @@ export const consoleEn: ConsoleMessages = {
         linked: 'Linked across layers to a node the current step touches',
         removed: 'Removed in the current step',
       },
-      foldGroup: 'Folded nodes of one level: how many were read, written or visible; click to open a level',
+      foldGroup: 'Folded nodes of one level: the latest N visible, read and written each stay in view',
+      keep: 'Keep N =',
+      keepLess: 'Keep one fewer',
+      keepMore: 'Keep one more',
       lines: 'Lines',
       line: { guide: 'Belongs to', edge: 'Relation within a layer', link: 'Link across layers (current step)' },
       layers: 'Steps and layers',

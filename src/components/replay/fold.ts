@@ -1,27 +1,31 @@
 import type { TouchKind, WorldLayer, WorldNode } from '../../api/types';
-import type { ReplayFrame } from './frame';
+import { strongerKind, type ReplayFrame } from './frame';
 import { MONO_ADVANCE } from './layout';
 
 /*
- * The footprint's folding, which keeps the reader's eye on the current step. In a tree layer, what the current step
- * touches or changes stays open with every node it sits in, and so does what the agent has only seen, which hints at
- * what it may turn to next; what earlier steps read or wrote is folded. The nodes a parent folds share one row, a fold
- * group, which counts the leaves it holds by how the run touched them and opens a level at a time; the levels the
- * reader opens stay open from step to step.
+ * The footprint's folding, which keeps the reader's eye on what the run touched last. In a tree layer every root stays
+ * in view, and so does what the current step touches or changes with every node it sits in. Below that, each parent
+ * keeps in view the few children the run touched most recently of each kind, visible, read and written apart; the rest
+ * share one row, a fold group, which counts the leaves it holds by how the run touched them. A reader opens a group to
+ * see all of its parent's children, until the step changes.
  */
 
-/** A fold group's row: the folded children of one parent, or the folded roots of one layer. */
+/** A fold group's row: the folded children of one parent. */
 export interface FoldGroup {
-  /** What opens the group in the address: the parent's id, or the layer's roots' key */
+  /** The parent whose children the group folds, which opening it names */
   key: string;
 
   /** How many of the leaves the group holds the run read, wrote or only saw */
   counts: Record<TouchKind, number>;
 }
 
-/** The ids the rows take, which no world node takes, and the key that opens a layer's folded roots. */
+/** The ids the rows take, which no world node takes. */
 export const FOLD_ROW_PREFIX = 'fold ';
-export const ROOTS_KEY_PREFIX = 'roots ';
+
+/** How many children of each kind a parent keeps in view at first, and the least and most a reader can ask for. */
+export const FOLD_KEEP = 3;
+export const FOLD_KEEP_MIN = 1;
+export const FOLD_KEEP_MAX = 20;
 
 /** The order a fold group counts its leaves in: what was read and written first, then what was only seen. */
 export const FOLD_KINDS: TouchKind[] = ['read', 'write', 'seen'];
@@ -41,53 +45,66 @@ export function foldGroupWidth(group: FoldGroup): number {
 
 /**
  * The footprint's nodes with what the step does not hold open folded away: the nodes left in view, each fold group's
- * row after them, and the groups by their rows' ids. Only tree layers fold.
+ * row after them, and the groups by their rows' ids. `lastStep` gives the last step that touched each node, `keep` how
+ * many children of each kind a parent keeps, and `opened` the parents whose groups the reader opened. Only tree layers
+ * fold.
  */
-export function foldedFootprint(nodes: WorldNode[], frame: ReplayFrame, layers: WorldLayer[], opened: ReadonlySet<string>): { nodes: WorldNode[]; groups: Map<string, FoldGroup> } {
+export function foldedFootprint(nodes: WorldNode[], frame: ReplayFrame, layers: WorldLayer[], lastStep: ReadonlyMap<string, number>, keep: number, opened: ReadonlySet<string>): { nodes: WorldNode[]; groups: Map<string, FoldGroup> } {
   const trees = new Set(layers.filter(layer => layer.shape === 'tree').map(layer => layer.id));
   const byId = new Map(nodes.map(node => [node.id, node]));
+  const children = Map.groupBy(nodes.filter(node => node.parent !== undefined && byId.has(node.parent)), node => node.parent ?? '');
   const parentOf = (node: WorldNode) => (node.parent === undefined ? undefined : byId.get(node.parent));
-  const keyOf = (node: WorldNode) => parentOf(node)?.id ?? `${ROOTS_KEY_PREFIX}${node.layer}`;
   const held = new Set<string>();
   for (const node of nodes) {
-    if (!trees.has(node.layer) || frame.current.has(node.id) || frame.changes.has(node.id) || frame.history.get(node.id) === 'seen') {
+    if (!trees.has(node.layer) || parentOf(node) === undefined || frame.current.has(node.id) || frame.changes.has(node.id)) {
       for (let at: WorldNode | undefined = node; at !== undefined && !held.has(at.id); at = parentOf(at)) {
         held.add(at.id);
       }
     }
   }
-  // A node is in view when the step holds it open, or when the reader opened the level it lies on under a node in view.
-  const inView = new Map<string, boolean>();
-  const shown = (node: WorldNode): boolean => {
-    const known = inView.get(node.id);
-    if (known !== undefined) {
+  // A child's kind and recency are its own when it is a leaf, and the strongest and latest of what it holds when it is a parent.
+  const leaves = new Map<string, WorldNode[]>();
+  const leavesOf = (node: WorldNode): WorldNode[] => {
+    const known = leaves.get(node.id);
+    if (known) {
       return known;
     }
-    const parent = parentOf(node);
-    const value = held.has(node.id) || ((parent === undefined || shown(parent)) && opened.has(keyOf(node)));
-    inView.set(node.id, value);
-    return value;
+    const own = children.get(node.id);
+    const found = own ? own.flatMap(leavesOf) : [node];
+    leaves.set(node.id, found);
+    return found;
   };
-  const parents = new Set(nodes.flatMap(node => parentOf(node)?.id ?? []));
+  const kindOf = (node: WorldNode) => leavesOf(node).reduce<TouchKind | undefined>((kind, leaf) => {
+    const touched = frame.history.get(leaf.id);
+    return touched === undefined ? kind : strongerKind(kind, touched);
+  }, undefined);
+  const recencyOf = (node: WorldNode) => Math.max(...leavesOf(node).map(leaf => lastStep.get(leaf.id) ?? -1));
+  const shown = new Set<string>();
   const groups = new Map<string, FoldGroup & { row: WorldNode }>();
-  for (const node of nodes.filter(candidate => !shown(candidate))) {
-    let top = node;
-    for (let parent = parentOf(top); parent !== undefined && !shown(parent); parent = parentOf(parent)) {
-      top = parent;
+  const visit = (node: WorldNode) => {
+    shown.add(node.id);
+    const own = children.get(node.id) ?? [];
+    const kept = new Set(own.filter(child => held.has(child.id) || opened.has(node.id)).map(child => child.id));
+    const ranked = own.filter(child => !kept.has(child.id)).map(child => ({ child, kind: kindOf(child), recency: recencyOf(child) }));
+    for (const kind of FOLD_KINDS) {
+      ranked.filter(entry => entry.kind === kind).toSorted((a, b) => b.recency - a.recency).slice(0, keep).forEach(({ child }) => kept.add(child.id));
     }
-    const key = keyOf(top);
-    const group = groups.get(key) ?? {
-      key, counts: { seen: 0, read: 0, write: 0 },
-      row: { id: `${FOLD_ROW_PREFIX}${key}`, layer: node.layer, type: 'fold', label: '', parent: parentOf(top)?.id },
-    };
-    const kind = frame.history.get(node.id);
-    if (kind !== undefined && !parents.has(node.id)) {
-      group.counts[kind] += 1;
+    const folded = own.filter(child => !kept.has(child.id));
+    if (folded.length > 0) {
+      const counts = { seen: 0, read: 0, write: 0 };
+      folded.flatMap(leavesOf).forEach(leaf => {
+        const kind = frame.history.get(leaf.id);
+        if (kind !== undefined) {
+          counts[kind] += 1;
+        }
+      });
+      groups.set(node.id, { key: node.id, counts, row: { id: `${FOLD_ROW_PREFIX}${node.id}`, layer: node.layer, type: 'fold', label: '', parent: node.id } });
     }
-    groups.set(key, group);
-  }
+    own.filter(child => kept.has(child.id)).forEach(visit);
+  };
+  nodes.filter(node => parentOf(node) === undefined).forEach(visit);
   return {
-    nodes: [...nodes.filter(shown), ...[...groups.values()].map(group => group.row)],
+    nodes: [...nodes.filter(node => shown.has(node.id)), ...[...groups.values()].map(group => group.row)],
     groups: new Map([...groups.values()].map(({ row, key, counts }) => [row.id, { key, counts }])),
   };
 }
