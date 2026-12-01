@@ -3,18 +3,19 @@ import { NARROW_QUERY, REDUCED_MOTION_QUERY, readingLine, useMediaQuery } from '
 
 /*
  * How a list opens what is chosen in it. Where there is room, a pane beside the list shows it, as an editor does; where
- * there is none, on a narrow screen or in a page already split into columns, it drops down under its row, one at a time.
+ * there is none, it drops down under its row, one at a time. The list's own width decides, so the same list opens the
+ * same way on every page that has room for it, on the console and on the public site alike.
  */
 
 export type DetailLayout = 'split' | 'dropdown';
 
-/** The way a part of the page opens details; a page already in columns provides 'dropdown' for what it holds. */
-export const DetailLayoutContext = createContext<DetailLayout>('split');
+/** The way the DetailSplit around a list opens its details, which only DetailSplit provides. */
+export const DetailLayoutContext = createContext<DetailLayout | undefined>(undefined);
 
-/** The way details open here: the page's way, and a drop-down on every narrow screen. */
+/** The way details open here: the way of the DetailSplit around, and a drop-down on every narrow screen. */
 export function useDetailLayout(): DetailLayout {
   const layout = useContext(DetailLayoutContext);
-  return useMediaQuery(NARROW_QUERY) ? 'dropdown' : layout;
+  return useMediaQuery(NARROW_QUERY) ? 'dropdown' : layout ?? 'split';
 }
 
 /**

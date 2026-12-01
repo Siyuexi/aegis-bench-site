@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import type { TraceAttribute, TraceSpan } from '../../api/types';
 import { Loading } from '../../ui/content';
 import { IconButton, Select } from '../../ui/controls';
-import { useDetailLayout } from '../../ui/detailLayout';
 import { ChevronIcon, FitIcon } from '../../ui/icons';
 import { Legend, LegendGroup, LegendRow } from '../../ui/legend';
 import { DetailSplit, DropdownDetail } from '../../ui/split';
@@ -51,7 +50,6 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
     }
   }
   const axis = useRef<HTMLSpanElement>(null);
-  const dropdown = useDetailLayout() === 'dropdown';
   const [axisWidth, setAxisWidth] = useState(0);
   useLayoutEffect(() => {
     const element = axis.current;
@@ -142,7 +140,7 @@ export function TraceView({ source, selected, onSelect }: { source: TrajectorySo
                     <span className={clsx(styles.number, 't-mono')} role="cell">{formatSpan(end - start)}</span>
                     <span className={clsx(styles.number, 't-mono', value === undefined && 'c-faint')} role="cell">{value?.toLocaleString() ?? '–'}</span>
                   </div>
-                  {span.spanId === chosen && dropdown && <div role="row"><DropdownDetail>{chosenDetail}</DropdownDetail></div>}
+                  <DropdownDetail open={span.spanId === chosen} role="row">{chosenDetail}</DropdownDetail>
                 </Fragment>
               );
             })}

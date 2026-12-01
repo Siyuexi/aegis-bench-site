@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import type { RunEvent, RunEventRow } from '../../api/types';
 import { Loading } from '../../ui/content';
 import { TextLink } from '../../ui/controls';
-import { useDetailLayout } from '../../ui/detailLayout';
 import { DetailSplit, DropdownDetail } from '../../ui/split';
 import { AtifFields } from '../trajectory/AtifStep';
 import { HuggingFaceBoundary } from './HuggingFace';
@@ -23,7 +22,6 @@ export interface RunEventSource {
 export function RunEventList({ events, source, opened, onOpen, onStep }: {
   events: RunEventRow[]; source: RunEventSource; opened: number | undefined; onOpen: (index: number | undefined) => void; onStep: (step: number) => void;
 }) {
-  const dropdown = useDetailLayout() === 'dropdown';
   const chosen = events.find(event => event.index === opened);
   return (
     <DetailSplit
@@ -41,7 +39,7 @@ export function RunEventList({ events, source, opened, onOpen, onStep }: {
                   {event.tool && <span className="t-mono">{event.tool}</span>}
                   <span className={clsx(styles.excerpt, 't-small')}>{event.excerpt}</span>
                 </button>
-                {open && dropdown && <DropdownDetail><RunEventRecord source={source} event={event} onStep={onStep} /></DropdownDetail>}
+                <DropdownDetail open={open}><RunEventRecord source={source} event={event} onStep={onStep} /></DropdownDetail>
               </li>
             );
           })}

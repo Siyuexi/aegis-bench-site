@@ -43,8 +43,11 @@ export interface TaskPageView extends ComparisonView, CombinationScope, TableRea
   tab: TaskTab;
   view: TaskRunView;
 
-  /** The file the files tab opens */
+  /** The file the files or reference tab opens */
   file?: string;
+
+  /** The check the grading tab opens */
+  check?: string;
 
   /** The version the revisions tab marks */
   version?: string;
@@ -52,13 +55,13 @@ export interface TaskPageView extends ComparisonView, CombinationScope, TableRea
 
 /** Every parameter a task's page keeps in its address, with the value the address leaves unsaid. */
 export const TASK_PAGE_PARAMS: AddressTable<TaskPageView> = {
-  tab: 'content', view: 'entrants', file: undefined, version: undefined, model: undefined, harness: undefined, ...EMPTY_COMPARISON, ...TABLE_READING_PARAMS,
+  tab: 'content', view: 'entrants', file: undefined, check: undefined, version: undefined, model: undefined, harness: undefined, ...EMPTY_COMPARISON, ...TABLE_READING_PARAMS,
 };
 
 export function parseTaskPageView(params: URLSearchParams): TaskPageView {
   return {
     tab: parseChoice(params, 'tab', TASK_TABS) ?? TASK_PAGE_PARAMS.tab, view: parseChoice(params, 'view', TASK_RUN_VIEWS) ?? TASK_PAGE_PARAMS.view,
-    file: params.get('file') ?? undefined, version: params.get('version') ?? undefined, ...parseCombinationScope(params), ...parseComparisonView(params),
+    file: params.get('file') ?? undefined, check: params.get('check') ?? undefined, version: params.get('version') ?? undefined, ...parseCombinationScope(params), ...parseComparisonView(params),
     ...parseTableReading(params),
   };
 }

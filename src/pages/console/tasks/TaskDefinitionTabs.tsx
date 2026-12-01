@@ -5,9 +5,16 @@ import { TaskGradingDetail, TaskReferenceFiles } from '../../../components/task/
 import { searchOf } from '../../../routes/address';
 import { TASK_PAGE_PARAMS, type TaskPageView } from '../../../routes/consoleTasks';
 
-export function TaskGradingTab({ task }: { task: ConsoleTaskDetail }) {
+/** The task's grading, with the check the address opens beside its list. */
+export function TaskGradingTab({ task, view }: { task: ConsoleTaskDetail; view: TaskPageView }) {
+  const [, setParams] = useSearchParams();
   const grading = useTaskGrading(task.benchmark.id, task.id);
-  return <TaskGradingDetail grading={grading} />;
+  return (
+    <TaskGradingDetail
+      grading={grading} open={view.check}
+      onOpen={check => setParams(searchOf(TASK_PAGE_PARAMS, { ...view, tab: 'grading', check }), { replace: true, preventScrollReset: true })}
+    />
+  );
 }
 
 /** The reference answer's files beside the one the address opens, as the files tab lists the task's. */

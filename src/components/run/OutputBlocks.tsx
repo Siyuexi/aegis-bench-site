@@ -4,9 +4,9 @@ import type { RunDetail } from '../../api/types';
 import { ClampedText } from '../../ui/clamp';
 import content from '../../ui/content.module.css';
 import { TextLink } from '../../ui/controls';
-import { useDetailLayout } from '../../ui/detailLayout';
 import { ArrowIcon } from '../../ui/icons';
 import { PatchView } from '../../ui/patch';
+import { useDetailLayout } from '../../ui/detailLayout';
 import { DropdownDetail } from '../../ui/split';
 import { ChangeSize } from './ChangeSize';
 import { DetailSection } from './DetailSection';
@@ -21,14 +21,12 @@ export interface OutputBlockProps {
   onStep: (step: number) => void;
   file: string | undefined;
   onFile: (path: string | undefined) => void;
-  squeezed: boolean;
 }
 
 /** The files the last submission changed, as a pull request lists them: each opens to its diff, and the patch downloads. */
 export function SubmittedFiles({ run, file: opened, onFile }: OutputBlockProps) {
   const { t } = useTranslation();
   const { submission, patchUrl } = run.output;
-  const dropdown = useDetailLayout() === 'dropdown';
   return (
     <DetailSection title={t('runs.output.submission')} about={t('runs.output.note')} aside={t('runs.output.submissionAside', { attempt: submission.attempt, step: submission.step, count: submission.files.length })}>
       <ul className={styles.files}>
@@ -41,7 +39,7 @@ export function SubmittedFiles({ run, file: opened, onFile }: OutputBlockProps) 
                 <span className={clsx(styles.path, 't-mono')}>{file.path}</span>
                 <ChangeSize additions={file.additions} deletions={file.deletions} />
               </button>
-              {open && dropdown && <DropdownDetail><FilePatch run={run} path={file.path} /></DropdownDetail>}
+              <DropdownDetail open={open}><FilePatch run={run} path={file.path} /></DropdownDetail>
             </li>
           );
         })}
@@ -62,7 +60,8 @@ export function FilePatch({ run, path }: { run: RunDetail; path: string }) {
 }
 
 /** The agent's final reply, with the step of the trajectory it was said in; kept to a line while a pane squeezes it. */
-export function FinalReply({ run, onStep, squeezed }: OutputBlockProps) {
+export function FinalReply({ run, onStep, file }: OutputBlockProps) {
+  const squeezed = useDetailLayout() === 'split' && file !== undefined;
   const { t } = useTranslation();
   const { finalReply } = run.output;
   return (

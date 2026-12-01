@@ -70,7 +70,7 @@ export function TaskDetailPage() {
 export function TaskTabContent({ task, view }: { task: ConsoleTaskDetail; view: TaskPageView }) {
   switch (view.tab) {
     case 'content': return <TaskContentTab task={task} />;
-    case 'grading': return <TaskGradingTab task={task} />;
+    case 'grading': return <TaskGradingTab task={task} view={view} />;
     case 'reference': return <TaskReferenceTab task={task} view={view} />;
     case 'runs': return <TaskRunsTab task={task} view={view} />;
     case 'compare': return <TaskComparisonTab task={task} view={view} />;

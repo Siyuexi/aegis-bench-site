@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from './controls';
-import { useBringToTop, useDetailLayout } from './detailLayout';
+import { DetailLayoutContext, useBringToTop, useDetailLayout, type DetailLayout } from './detailLayout';
 import { CloseIcon } from './icons';
 import { ResizeHandle } from './resizer';
 import styles from './split.module.css';
@@ -21,15 +21,18 @@ const DETAIL_MIN = 320;
  * opens a pane beside it that stays in view and scrolls on its own, so reading the detail does not move the list. A
  * handle between them sizes the list, as in an editor, and the browser keeps the size; the pane's close button, like
  * choosing the row again, gives the list back its width. Where details drop down instead, the list's rows open them in
- * place with DropdownDetail and no pane is drawn.
+ * place with DropdownDetail and no pane is drawn: on a narrow screen, and wherever the split is too narrow to hold both.
  */
 export function DetailSplit({ list, title, detail, onClose }: { list: ReactNode; title: ReactNode; detail: ReactNode | undefined; onClose: () => void }) {
   const { t } = useTranslation();
   const [split, splitWidth] = useWidth<HTMLDivElement>();
   const widest = splitWidth > 0 ? Math.max(LIST_MIN, splitWidth - DETAIL_MIN) : Number.POSITIVE_INFINITY;
   const [width, setWidth] = useStoredSize(LIST_WIDTH_KEY, LIST_WIDTH, LIST_MIN, widest);
-  const open = useDetailLayout() === 'split' && detail !== undefined;
+  const roomy = splitWidth === 0 || splitWidth >= LIST_MIN + DETAIL_MIN;
+  const layout: DetailLayout = useDetailLayout() === 'split' && roomy ? 'split' : 'dropdown';
+  const open = layout === 'split' && detail !== undefined;
   return (
+    <DetailLayoutContext value={layout}>
     <div ref={split} className={styles.split} data-open={open ? '' : undefined} style={{ '--list-width': `${width}px` } as CSSProperties}>
       <div className={styles.list}>{list}</div>
       {open && (
@@ -48,14 +51,21 @@ export function DetailSplit({ list, title, detail, onClose }: { list: ReactNode;
         </>
       )}
     </div>
+    </DetailLayoutContext>
   );
 }
 
 /**
- * A detail dropped down under its row, where there is no room for a pane; opening it brings its row to the top of the
- * window.
+ * The detail of an open row, dropped down under it where details drop down; where they open in a pane beside the list
+ * it draws nothing. Opening it brings its row to the top of the window. `role` names the box where the list is a table.
  */
-export function DropdownDetail({ children }: { children: ReactNode }) {
-  const box = useBringToTop<HTMLDivElement>(element => element.parentElement);
-  return <div ref={box} className={styles.dropdown}>{children}</div>;
+export function DropdownDetail({ open, role, children }: { open: boolean; role?: string; children: ReactNode }) {
+  const dropdown = useDetailLayout() === 'dropdown';
+  return open && dropdown ? <DroppedDown role={role}>{children}</DroppedDown> : null;
+}
+
+function DroppedDown({ role, children }: { role?: string; children: ReactNode }) {
+  const box = useBringToTop<HTMLDivElement>(element => role ? element.parentElement?.parentElement ?? null : element.parentElement);
+  const detail = <div ref={box} className={styles.dropdown}>{children}</div>;
+  return role ? <div role={role}>{detail}</div> : detail;
 }

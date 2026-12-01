@@ -122,8 +122,8 @@ export function DirectoryEntries({ tree, directory }: { tree: Tree; directory: s
               <DirectoryEntries tree={tree} directory={entry.path} />
             </Suspense>
           )}
-          {entry.path === tree.open && tree.dropdown && (
-            <DropdownDetail>
+          {tree.dropdown && (
+            <DropdownDetail open={entry.path === tree.open}>
               <HuggingFaceBoundary resetKey={entry.path}>
                 <Suspense fallback={<Loading />}>
                   <FileView source={tree.source} path={entry.path} reading={tree.reading} addressOf={tree.addressOf} />

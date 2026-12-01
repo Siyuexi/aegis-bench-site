@@ -8,7 +8,6 @@ import { CodeView } from '../../ui/code';
 import { FactList } from '../../ui/content';
 import content from '../../ui/content.module.css';
 import { TextLink } from '../../ui/controls';
-import { useDetailLayout } from '../../ui/detailLayout';
 import { languageOf } from '../../ui/highlight';
 import { InfoHint } from '../../ui/hint';
 import { DetailSplit, DropdownDetail } from '../../ui/split';
@@ -87,9 +86,8 @@ export function InputTab({ run, filePath }: { run: RunDetail; filePath: TaskFile
  * What the model produced: the parts the run's benchmark shows, in its order, then the files the task asks for. A
  * changed file opens to its diff beside them.
  */
-export function OutputTab({ run, onStep, file, onFile }: Omit<OutputBlockProps, 'squeezed'>) {
+export function OutputTab({ run, onStep, file, onFile }: OutputBlockProps) {
   const { t } = useTranslation();
-  const squeezed = useDetailLayout() === 'split' && file !== undefined;
   return (
     <DetailSplit
       title={<span className="t-mono">{file}</span>} onClose={() => onFile(undefined)}
@@ -98,7 +96,7 @@ export function OutputTab({ run, onStep, file, onFile }: Omit<OutputBlockProps, 
         <div className={styles.output}>
           {run.outputBlocks.map(block => {
             const Block = RUN_OUTPUT_BLOCKS[block];
-            return <Block key={block} run={run} onStep={onStep} file={file} onFile={onFile} squeezed={squeezed} />;
+            return <Block key={block} run={run} onStep={onStep} file={file} onFile={onFile} />;
           })}
           <div className={styles.links}>
             {run.output.artifacts.map(artifact => <TextLink key={artifact.name} className="t-micro" href={artifact.url}>{t('runs.output.artifact', { name: artifact.name })}</TextLink>)}
@@ -113,7 +111,6 @@ export function OutputTab({ run, onStep, file, onFile }: Omit<OutputBlockProps, 
 export function GradingTab({ run, filePath, check, onCheck }: { run: RunDetail; filePath: TaskFilePath; check: string | undefined; onCheck: (id: string | undefined) => void }) {
   const { t } = useTranslation();
   const { grading } = run;
-  const dropdown = useDetailLayout() === 'dropdown';
   const chosen = grading.checks.find(item => item.id === check);
   return (
     <>
@@ -145,7 +142,7 @@ export function GradingTab({ run, filePath, check, onCheck }: { run: RunDetail; 
                     <span className="t-micro c-muted">{t(`runs.method.${item.method}`)}{item.samples ? t('runs.grading.samples', { count: item.samples }) : ''}</span>
                     <span className="t-micro"><OutcomeText outcome={item.passed ? 'passed' : 'failed'}>{t(`runs.outcome.${item.passed ? 'passed' : 'failed'}`)}</OutcomeText></span>
                   </button>
-                  {open && dropdown && <DropdownDetail><CheckDetail check={item} filePath={filePath} /></DropdownDetail>}
+                  <DropdownDetail open={open}><CheckDetail check={item} filePath={filePath} /></DropdownDetail>
                 </div>
               );
             })}

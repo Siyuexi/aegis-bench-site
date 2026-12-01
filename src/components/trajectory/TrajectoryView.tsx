@@ -6,7 +6,6 @@ import type { RunTrace, TimelineLegend, TimelineStep, TrajectoryDisplay, Traject
 import { TRAJECTORY_PAGE_SIZE, trajectoryPageStartOf } from '../../routes/runRecords';
 import { Loading } from '../../ui/content';
 import { ArrowIcon, IconButton, SegmentedControl } from '../../ui/controls';
-import { useDetailLayout } from '../../ui/detailLayout';
 import { InfoHint } from '../../ui/hint';
 import { Pager } from '../../ui/navigation';
 import { DetailSplit, DropdownDetail } from '../../ui/split';
@@ -88,7 +87,6 @@ export function StepList({ source, timeline, legend, legendKey, evidence, select
   const stepIds = timeline.map(step => step.stepId);
   const position = stepIds.indexOf(selected ?? -1);
   const go = (offset: number) => onSelect(stepIds[Math.min(stepIds.length - 1, Math.max(0, (position < 0 ? 0 : position) + offset))]);
-  const dropdown = useDetailLayout() === 'dropdown';
   const list = (
     <>
       <ol className={styles.steps}>
@@ -99,7 +97,7 @@ export function StepList({ source, timeline, legend, legendKey, evidence, select
               <button type="button" className={styles.stepHead} onClick={() => onSelect(open ? undefined : step.step_id)} aria-pressed={open}>
                 <AtifStepSummary step={step} mark={timeline.find(entry => entry.stepId === step.step_id)?.mark} />
               </button>
-              {open && dropdown && <DropdownDetail><Suspense fallback={<Loading />}><StepRecord source={source} stepId={step.step_id} /></Suspense></DropdownDetail>}
+              <DropdownDetail open={open}><Suspense fallback={<Loading />}><StepRecord source={source} stepId={step.step_id} /></Suspense></DropdownDetail>
             </li>
           );
         })}
