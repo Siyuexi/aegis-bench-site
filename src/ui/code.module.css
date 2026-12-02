@@ -25,10 +25,13 @@
   font-variant-ligatures: none;
   white-space: pre;
   tab-size: 4;
-  /* The box takes the width it is given and scrolls; its longest line never widens the layout around it. */
+  /*
+   * The box takes the width it is given and scrolls; its longest line never widens the layout around it. A wheel that
+   * reaches its foot goes on to scroll the pane around it, as a box short enough not to scroll at all lets it.
+   */
   contain: inline-size;
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: contain;
 }
 
 /*

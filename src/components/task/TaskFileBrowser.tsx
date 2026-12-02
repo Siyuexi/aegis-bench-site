@@ -13,6 +13,7 @@ import { SourceFile } from '../../ui/source';
 import { DropdownDetail, LIST_WIDTH_KEY } from '../../ui/split';
 import { useStoredSize } from '../../ui/storedSize';
 import { useWidth } from '../../ui/useWidth';
+import { useWindowFoot } from '../../ui/windowFoot';
 import { HuggingFaceBoundary, HuggingFaceLink } from '../run/HuggingFace';
 import { directoriesHolding, formatSize, nameOf, type BrowsedEntry, type DirectoryPages } from './files';
 import { TableFile } from './TableFile';
@@ -62,6 +63,7 @@ export function TaskFileBrowser({ source, open, onOpen, reading, addressOf, abou
   const shown = useDeferredValue(open);
   const dropdown = useDetailLayout() === 'dropdown';
   const [browser, browserWidth] = useWidth<HTMLDivElement>();
+  useWindowFoot(browser, true, 'page');
   const widest = browserWidth > 0 ? Math.max(TREE_MIN, browserWidth - FILE_MIN) : Number.POSITIVE_INFINITY;
   const [treeWidth, setTreeWidth] = useStoredSize(LIST_WIDTH_KEY, TREE_WIDTH, TREE_MIN, widest);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(open === undefined ? [] : directoriesHolding(open)));

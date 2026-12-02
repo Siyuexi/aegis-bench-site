@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from './controls';
 import { DetailLayoutContext, useBringToTop, useDetailLayout, type DetailLayout } from './detailLayout';
@@ -7,6 +7,7 @@ import { ResizeHandle } from './resizer';
 import styles from './split.module.css';
 import { useStoredSize } from './storedSize';
 import { useWidth } from './useWidth';
+import { useWindowFoot } from './windowFoot';
 
 /** Where the browser keeps the width the reader gave the list beside a detail pane; every such list shares it. */
 export const LIST_WIDTH_KEY = 'aegis.detail.listWidth';
@@ -18,7 +19,8 @@ const DETAIL_MIN = 320;
 
 /**
  * A list beside the detail of what is chosen in it. With nothing chosen the list takes the whole width; choosing a row
- * opens a pane beside it that stays in view and scrolls on its own, so reading the detail does not move the list. A
+ * opens a pane beside it that stays in view and scrolls on its own, so reading the detail does not move the list: the
+ * pane reaches from its top to the window's foot, and the wheel scrolls whichever of the two the pointer is over. A
  * handle between them sizes the list, as in an editor, and the browser keeps the size; the pane's close button, like
  * choosing the row again, gives the list back its width. Where details drop down instead, the list's rows open them in
  * place with DropdownDetail and no pane is drawn: on a narrow screen, and wherever the split is too narrow to hold both.
@@ -31,6 +33,8 @@ export function DetailSplit({ list, title, detail, onClose }: { list: ReactNode;
   const roomy = splitWidth === 0 || splitWidth >= LIST_MIN + DETAIL_MIN;
   const layout: DetailLayout = useDetailLayout() === 'split' && roomy ? 'split' : 'dropdown';
   const open = layout === 'split' && detail !== undefined;
+  const pane = useRef<HTMLElement>(null);
+  useWindowFoot(pane, open, 'window');
   return (
     <DetailLayoutContext value={layout}>
     <div ref={split} className={styles.split} data-open={open ? '' : undefined} style={{ '--list-width': `${width}px` } as CSSProperties}>
@@ -41,7 +45,7 @@ export function DetailSplit({ list, title, detail, onClose }: { list: ReactNode;
             label={t('ui.resizeList')} size={width} min={LIST_MIN} max={widest} grows="end"
             onResize={setWidth} onReset={() => setWidth(LIST_WIDTH)}
           />
-          <aside className={styles.detail} aria-label={t('ui.detailPane')}>
+          <aside ref={pane} className={styles.detail} aria-label={t('ui.detailPane')}>
             <header className={styles.head}>
               <span className="t-label">{title}</span>
               <IconButton label={t('ui.closeDetail')} variant="quiet" size="small" onClick={onClose}><CloseIcon /></IconButton>

@@ -21,7 +21,8 @@
 .revisions [aria-current="true"] { background: var(--row-chosen); }
 .version { display: inline-flex; align-items: center; gap: var(--space-2); }
 
-.browser { height: calc(100dvh - var(--nav-height) - var(--space-12)); min-height: 30rem; }
+/* The browser ends at the window's foot, from where it starts on the page, which it keeps in `--foot-top`. */
+.browser { height: calc(100dvh - var(--foot-top, var(--nav-height)) - var(--space-4)); min-height: 30rem; }
 
 @media (max-width: 760px) {
   .revisions { --columns: minmax(0, 1fr) auto; }
