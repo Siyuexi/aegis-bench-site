@@ -218,7 +218,7 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
     }
     const fits = (scale: number) => {
       const fitted = layoutBands(layers, nodes, frame.edges, element.clientWidth / scale, widthOf, holds);
-      return fitted.width * scale <= element.clientWidth + 1 && fitted.height * scale <= element.clientHeight + 1;
+      return fitted.width * scale <= element.clientWidth && fitted.height * scale <= element.clientHeight;
     };
     let [low, high] = [FIT_MIN, 1];
     if (fits(high)) {
@@ -232,13 +232,16 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
     anchor.current = { x: 0, y: 0, worldX: 0, worldY: 0 };
     setZoom(low);
   };
-  // While fitting, every step's drawing is fitted to the room as it comes, so a growing world never leaves the view.
+  // While fitting, every step's drawing is fitted to the room as it comes, so a growing world never leaves the view. It
+  // fits again only when what is drawn or the room changes, and while it fits the canvas shows no scrollbars, so a
+  // drawing on the edge of fitting cannot take room for a scrollbar and fit anew, back and forth.
   const fitStep = useEffectEvent(fit);
+  const drawn = nodes.map(node => `${node.id} ${widthOf(node)}`).join('\n');
   useEffect(() => {
     if (fitting) {
       fitStep();
     }
-  }, [fitting, nodes, layers, frame.edges, width]);
+  }, [fitting, drawn, layers, frame.edges, width]);
   const box = (entry: Placed) => {
     const group = groups.get(entry.node.id);
     return group ? <FoldGroupBox key={entry.node.id} entry={entry} group={group} onOpen={onOpen} /> : (
@@ -250,7 +253,7 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
   };
   return (
     <div className={styles.frame}>
-      <div ref={scroller} className={styles.scroller} role="region" aria-label={t('console.replay.canvas')}>
+      <div ref={scroller} className={styles.scroller} data-fitting={fitting ? '' : undefined} role="region" aria-label={t('console.replay.canvas')}>
         <div className={styles.sizer} data-fitting={fitting ? '' : undefined} style={{ width: drawing.width * zoom, height: drawing.height * zoom }}>
           <div className={styles.canvas} data-fitting={fitting ? '' : undefined} style={{ width: drawing.width, height: drawing.height, transform: `scale(${zoom})` }}>
             <div className={styles.bands}>

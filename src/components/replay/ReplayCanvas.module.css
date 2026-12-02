@@ -10,6 +10,8 @@
  */
 .frame { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-width: 0; min-height: 0; }
 .scroller { position: relative; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+/* A fitted drawing lies within the room, so fitting shows no scrollbars, which would take room and fit it anew. */
+.scroller[data-fitting] { overflow: hidden; }
 .sizer { overflow: clip; }
 .canvas {
   --beat-out: var(--duration-fast);
