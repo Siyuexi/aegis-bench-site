@@ -75,7 +75,7 @@
 /* A fold group is a button around its pill; hovering brightens the pill's words. */
 .foldGroup { display: flex; padding: 0; border: 0; background: none; cursor: pointer; }
 .foldGroup > span { transition: color var(--duration-fast) var(--ease-out); }
-.foldGroup:hover > span { color: var(--text-main); }
+.foldGroup:hover > span:not([data-current]) { color: var(--text-main); }
 
 /* The cursor glides from node to node with the nodes' beat as the run's attention moves; it dims while the step touches nothing drawn. */
 .cursor {

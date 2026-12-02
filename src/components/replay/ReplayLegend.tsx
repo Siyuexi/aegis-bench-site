@@ -34,8 +34,9 @@ const LINE_SAMPLES = [
 /** The counts a layer shows, each under the word the count is shown with. */
 const LEGEND_COUNTS = ['visited', 'seen'] as const;
 
-/** The fold group the legend draws, holding some of each touch. */
-const FOLD_GROUP_SAMPLE = { read: 8, write: 1, seen: 3 };
+/** The fold groups the legend draws, of earlier steps and of the current step, each holding what was read. */
+const FOLD_GROUP_SAMPLE = { read: 8, write: 0, seen: 0 };
+const CURRENT_FOLD_GROUP_SAMPLE = { read: 12, write: 0, seen: 0 };
 
 /** A node's box as the canvas marks it, by what the run did to it so far and what the current step does. */
 export function NodeSample({ mark, current }: { mark: NodeMark; current?: TouchKind }) {
@@ -44,9 +45,9 @@ export function NodeSample({ mark, current }: { mark: NodeMark; current?: TouchK
 
 /**
  * What the replay's views and marks mean, each mark drawn as the replay draws it: what each view shows, each way of
- * touching a node in earlier steps and in the current one, the view's other marks, the fold group with how many of
- * each kind a parent keeps in view, which the reader sets as `keep`, the lines, a step's cells for the layers, the
- * events' changes, and how a layer's counts are counted.
+ * touching a node and of folding in earlier steps and in the current one, how many of each kind a parent keeps in
+ * view, which the reader sets as `keep`, the view's other marks, the lines, a step's cells for the layers, the events'
+ * changes, and how a layer's counts are counted.
  */
 export function ReplayLegend({ storageKey, view, keep, onKeep }: { storageKey: string; view: ReplayViewMode; keep: number; onKeep: (keep: number) => void }) {
   const { t } = useTranslation();
@@ -64,20 +65,28 @@ export function ReplayLegend({ storageKey, view, keep, onKeep }: { storageKey: s
             {t(`console.replay.legend.node.${kind}`)}
           </LegendRow>
         ))}
-        {OTHER_MARKS[view].map(mark => <LegendRow key={mark} mark={<NodeSample mark={mark} />}>{t(`console.replay.legend.node.${mark}`)}</LegendRow>)}
         {view === 'footprint' && (
           <>
-            <LegendRow mark={<span className={styles.group}><FoldGroupMark counts={FOLD_GROUP_SAMPLE} /></span>}>{t('console.replay.legend.foldGroup')}</LegendRow>
-            <LegendRow mark={null}>
-              <span className={styles.keep}>
-                {t('console.replay.legend.keep')}
-                <IconButton label={t('console.replay.legend.keepLess')} size="small" variant="quiet" disabled={keep <= FOLD_KEEP_MIN} onClick={() => onKeep(keep - 1)}><MinusIcon /></IconButton>
-                <span className="t-mono">{keep}</span>
-                <IconButton label={t('console.replay.legend.keepMore')} size="small" variant="quiet" disabled={keep >= FOLD_KEEP_MAX} onClick={() => onKeep(keep + 1)}><PlusIcon /></IconButton>
-              </span>
+            <LegendRow
+              mark={<span className={styles.pair}><span className={styles.group}><FoldGroupMark counts={FOLD_GROUP_SAMPLE} /></span><span className={styles.group}><FoldGroupMark counts={CURRENT_FOLD_GROUP_SAMPLE} current /></span></span>}
+            >
+              {t('console.replay.legend.folded')}
+            </LegendRow>
+            <LegendRow
+              mark={
+                <span className={styles.keep}>
+                  {t('console.replay.legend.keep')}
+                  <IconButton label={t('console.replay.legend.keepLess')} size="small" variant="quiet" disabled={keep <= FOLD_KEEP_MIN} onClick={() => onKeep(keep - 1)}><MinusIcon /></IconButton>
+                  <span className="t-mono">{keep}</span>
+                  <IconButton label={t('console.replay.legend.keepMore')} size="small" variant="quiet" disabled={keep >= FOLD_KEEP_MAX} onClick={() => onKeep(keep + 1)}><PlusIcon /></IconButton>
+                </span>
+              }
+            >
+              {null}
             </LegendRow>
           </>
         )}
+        {OTHER_MARKS[view].map(mark => <LegendRow key={mark} mark={<NodeSample mark={mark} />}>{t(`console.replay.legend.node.${mark}`)}</LegendRow>)}
       </LegendGroup>
       <LegendGroup caption={t('console.replay.legend.lines')}>
         {LINE_SAMPLES.map(({ line, d }) => (

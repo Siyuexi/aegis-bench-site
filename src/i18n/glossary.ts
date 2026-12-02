@@ -45,6 +45,7 @@ export const GLOSSARY: Record<string, Term> = {
   },
   read: { code: ['TouchKind.read'], zh: '读取', en: 'read', drift: { zh: [/读取或查询/], en: [/read or queried/i] } },
   write: { code: ['TouchKind.write'], zh: '写入', en: 'written', drift: { zh: [/修改过/], en: [/read or changed/i, /^Changed$/] } },
+  folded: { code: ['FoldGroup', 'fold'], zh: '折叠', en: 'folded', drift: { zh: [/收起的同层节点/], en: [/folded nodes of one level/i] } },
   readOrWritten: { code: ['visited'], zh: '读写', en: 'read or written', drift: { zh: [/访问 \{\{\}\}/, /^访问$/], en: [/\bvisited\b/i] } },
   earlierSteps: { code: ['history'], zh: '过往步骤', en: 'earlier steps', drift: { zh: [/此前/, /过往轮次/], en: [/earlier rounds/i] } },
   currentStep: { code: ['current'], zh: '当前步骤', en: 'current step', drift: { zh: [/本步/, /当前轮次/], en: [/this step\b/i, /current round/i] } },

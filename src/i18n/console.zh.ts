@@ -537,7 +537,8 @@ export const consoleZh = {
     unfold: '展开 {{node}}',
     foldGroup: {
       open: '展开收起的节点',
-      hint: '收起的同层节点：其中读取 {{read}} 个、写入 {{write}} 个、可见 {{seen}} 个。',
+      hint: '折叠：读取 {{read}} 个、写入 {{write}} 个、可见 {{seen}} 个。',
+      hintCurrent: '当前步骤折叠：读取 {{read}} 个、写入 {{write}} 个。',
     },
     card: {
       touches_one: '已被触及 {{count}} 次',
@@ -588,7 +589,7 @@ export const consoleZh = {
     },
     legend: {
       modes: '视图',
-      mode: { footprint: 'agent 的视野：对它可见的节点，以及它正在关注的节点', global: '上帝视角：世界的完整拓扑' },
+      mode: { footprint: 'agent 可见、读取和写入的节点', global: '世界的完整拓扑' },
       nodes: '节点',
       steps: { history: '过往步骤', current: '当前步骤' },
       node: {
@@ -599,7 +600,7 @@ export const consoleZh = {
         linked: '与当前步骤触及的节点跨层相连',
         removed: '当前步骤移除',
       },
-      foldGroup: '收起的同层节点：可见、读取、写入各保留最近 N 个',
+      folded: '折叠',
       keep: '每类保留 N =',
       keepLess: '少保留一个',
       keepMore: '多保留一个',

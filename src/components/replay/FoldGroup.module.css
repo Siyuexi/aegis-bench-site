@@ -11,3 +11,5 @@
   white-space: nowrap;
 }
 .count { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-faint); }
+.group[data-current] { background: var(--bg-inverted); color: var(--text-on-inverted); }
+.group[data-current] .count { color: var(--text-on-inverted); }

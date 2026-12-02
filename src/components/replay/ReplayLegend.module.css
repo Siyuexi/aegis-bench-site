@@ -1,8 +1,8 @@
 /* A node's box in the legend is as wide as its word, at a height of its own. */
 .node { height: var(--space-6); padding: 0 var(--space-2); }
-/* A touch's two marks, in earlier steps and in the current one, side by side under the two steps' names, which wrap to the marks' width. */
-.pair { display: grid; grid-template-columns: repeat(2, var(--space-12)); gap: var(--space-2); place-items: center start; }
+/* A touch's two marks, in earlier steps and in the current one, side by side under the two steps' names, in columns as wide as a fold group's. */
+.pair { display: grid; grid-template-columns: repeat(2, 4.25rem); gap: var(--space-2); place-items: center start; }
 /* The fold group in the legend stands at a node's height. */
 .group { display: flex; height: var(--space-6); }
-/* How many of each kind a parent keeps, between the buttons that change it. */
-.keep { display: inline-flex; align-items: center; gap: var(--space-1); }
+/* How many of each kind a parent keeps, between the buttons that change it, under the grid of marks. */
+.keep { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }

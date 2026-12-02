@@ -4,7 +4,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { useConsoleBenchmark, useConsoleRun, useConsoleRunReplay, useConsoleTrajectories } from '../../../api/consoleClient';
 import type { WorldNode } from '../../../api/types';
 import { eventsByStep, footprintFrame, footprintNodes, frameAt, layerTouchesByStep, nodeOfChange, unfoldedNodes } from '../../../components/replay/frame';
-import { FOLD_KEEP, FOLD_KEEP_MAX, FOLD_KEEP_MIN, foldedFootprint, type FoldGroup } from '../../../components/replay/fold';
+import { FOLD_KEEP, FOLD_KEEP_MAX, FOLD_KEEP_MIN, foldedFootprint, rootedNodes, type FoldGroup } from '../../../components/replay/fold';
 import { childrenOf } from '../../../components/replay/layout';
 import { NodePanel } from '../../../components/replay/NodePanel';
 import { editAt, firstLineOf, nodeSignalsOf, seenViewOf, stepClockOf } from '../../../components/replay/panel';
@@ -108,17 +108,19 @@ export function RunReplayPage() {
     ...footprint.events.flatMap(({ change }) => (change.type === 'addNode' ? [[change.node.id, change.node] as const] : [])),
   ]);
   const wholeLayers = new Set(layers.filter(layer => layer.drawnWhole).map(layer => layer.id));
-  const inView = (view.view === 'footprint' ? footprintNodes(frame, wholeLayers) : frame.nodes).filter(node => !view.hidden.includes(node.layer));
+  // What stands at a layer's root and holds nothing is drawn in the layer's root directory, in both views.
+  const rooted = rootedNodes(frame.nodes, layers);
+  const inView = (view.view === 'footprint' ? rootedNodes(footprintNodes(frame, wholeLayers), layers) : rooted).filter(node => !view.hidden.includes(node.layer));
   const drawn = view.view === 'footprint' ? footprintFrame(frame) : frame;
   const touchesByNode = Map.groupBy(footprint.touches.filter(touch => touch.step <= step), touch => touch.node);
   const lastStep = new Map([...touchesByNode].map(([id, touches]) => [id, touches[touches.length - 1].step]));
   // The footprint folds what the run touched longer ago; the whole world shows every node, as the reader folds it.
-  const grouped = view.view === 'footprint' ? foldedFootprint(inView, frame, layers, lastStep, keep, new Set(view.opened)) : { nodes: inView, groups: new Map<string, FoldGroup>() };
+  const grouped = view.view === 'footprint' ? foldedFootprint(inView, rooted, frame, layers, lastStep, keep, new Set(view.opened)) : { nodes: inView, groups: new Map<string, FoldGroup>() };
   const folded = new Set(view.folded);
   const unfolded = unfoldedNodes(grouped.nodes, folded);
   const shownLayers = layers.filter(layer => !view.hidden.includes(layer.id));
   const nodeOf = (id: string) => {
-    const node = frame.nodes.find(candidate => candidate.id === id) ?? everyNode.get(id);
+    const node = rooted.find(candidate => candidate.id === id) ?? everyNode.get(id);
     if (!node) {
       throw new Error(`run ${runId} names node ${id}, which its world never has`);
     }
@@ -206,7 +208,7 @@ export function RunReplayPage() {
               signals={nodeSignalsOf(signals, selected.id)} touches={selectedTouches}
               events={footprint.events.filter(event => nodeOfChange(event.change) === selected.id)}
               edges={frame.edges.filter(edge => edge.from === selected.id || edge.to === selected.id)}
-              members={frame.nodes.filter(node => node.parent === selected.id)}
+              members={rooted.filter(node => node.parent === selected.id)}
               firstLine={firstLineOf(selected, frame.nodes)} edit={edited && { ...edited, firstLine: editedNode ? firstLineOf(editedNode, editedNodes) : 1 }}
               maximized={maximized} onMaximize={setMaximized} onScope={value => onView({ scope: value })}
               fileAddress={selected.taskFile && consoleTaskPath(benchmark.id, run.task.id, { tab: 'files', file: selected.taskFile })}

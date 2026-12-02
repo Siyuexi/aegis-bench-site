@@ -8,7 +8,7 @@ import { PlusIcon } from '../../ui/icons';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/media';
 import { ChangeBadge } from './ChangeBadge';
 import { focusOf, type ReplayFrame } from './frame';
-import { foldGroupWidth, type FoldGroup } from './fold';
+import { FOLD_ROW_PREFIX, ROOT_PREFIX, foldGroupWidth, type FoldGroup } from './fold';
 import { FoldGroupMark } from './FoldGroup';
 import { NODE_HEIGHT, across, bandLines, drawnNodes, layoutBands, nodeWidth, pathKey, type BandLine, type Placed, type Rect } from './layout';
 import { NodeCard } from './NodeCard';
@@ -97,14 +97,26 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
     const group = groups.get(node.id);
     return group ? foldGroupWidth(group) : nodeWidth(node.label, statusOf(node), parents.has(node.id));
   }, [groups, statusOf, parents]);
-  const drawing = useMemo(() => layoutBands(layers, nodes, frame.edges, width / zoom, widthOf), [layers, nodes, frame.edges, width, zoom, widthOf]);
+  const holds = useCallback((node: WorldNode) => parents.has(node.id), [parents]);
+  const drawing = useMemo(() => layoutBands(layers, nodes, frame.edges, width / zoom, widthOf, holds), [layers, nodes, frame.edges, width, zoom, widthOf, holds]);
   const placed = useMemo(() => drawnNodes(drawing.bands), [drawing]);
   const rects = new Map(placed.map(entry => [entry.node.id, entry]));
   const touched = (id: string) => frame.history.has(id);
+  // A link's end that a fold holds is drawn at the fold group that holds it, or at the folded node it sits in.
+  const parentOf = new Map(frame.nodes.map(node => [node.id, node.parent ?? `${ROOT_PREFIX}${node.layer}`]));
+  const drawnAt = (id: string) => {
+    for (let at: string | undefined = id; at !== undefined; at = parentOf.get(at)) {
+      const rect = rects.get(at) ?? rects.get(`${FOLD_ROW_PREFIX}${parentOf.get(at) ?? ''}`);
+      if (rect) {
+        return rect;
+      }
+    }
+    return undefined;
+  };
   const links: DrawnLink[] = frame.links.flatMap(edge => {
     const source = frame.current.has(edge.from) ? edge.from : edge.to;
     const target = source === edge.from ? edge.to : edge.from;
-    const [from, to] = [rects.get(source), rects.get(target)];
+    const [from, to] = [drawnAt(source), drawnAt(target)];
     return from && to ? [{ key: `${edge.from} ${edge.to}`, d: across(from, to, drawing.bands), kind: frame.current.get(source) }] : [];
   });
 
@@ -205,7 +217,7 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
       throw new Error('the canvas renders its scroller before it can fit');
     }
     const fits = (scale: number) => {
-      const fitted = layoutBands(layers, nodes, frame.edges, element.clientWidth / scale, widthOf);
+      const fitted = layoutBands(layers, nodes, frame.edges, element.clientWidth / scale, widthOf, holds);
       return fitted.width * scale <= element.clientWidth + 1 && fitted.height * scale <= element.clientHeight + 1;
     };
     let [low, high] = [FIT_MIN, 1];
@@ -345,12 +357,12 @@ export function FoldGroupBox({ entry, group, onOpen }: { entry: Placed; group: F
   const { t } = useTranslation();
   const { x, y, width } = entry;
   return (
-    <Hint content={t('console.replay.foldGroup.hint', group.counts)}>
+    <Hint content={t(group.current ? 'console.replay.foldGroup.hintCurrent' : 'console.replay.foldGroup.hint', group.counts)}>
       <button
         type="button" className={clsx(styles.node, styles.foldGroup)} style={{ transform: `translate(${x}px, ${y}px)`, width, height: NODE_HEIGHT }}
         aria-label={t('console.replay.foldGroup.open')} onClick={() => onOpen(group.key)}
       >
-        <FoldGroupMark counts={group.counts} />
+        <FoldGroupMark counts={group.counts} current={group.current} />
       </button>
     </Hint>
   );
