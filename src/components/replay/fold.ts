@@ -8,7 +8,9 @@ import { MONO_ADVANCE, childrenOf } from './layout';
  * tree or groups layer and holds nothing sits in the layer's root directory, `./`, which folds like any other. Every
  * root stays in view, and so does what the current step touches or changes. Below that, each parent keeps in view
  * the few children the run touched most recently of each kind, visible, read and written apart; the rest share one
- * row, a fold group, which counts the leaves it holds by how the run touched them. A directory the current step read
+ * row, a fold group, which counts the leaves it holds by how the run touched them. Directories keep N in view between
+ * them: every one the current step touched stays and takes its place, and the rest keep the places left, the latest
+ * first. A directory the current step read
  * or wrote whole folds at once into a group of the current step, which keeps out only what the step touched more
  * strongly, a few of each kind. A reader opens a group to see all of its parent's children, until the step changes.
  */
@@ -140,22 +142,40 @@ export function foldedFootprint(nodes: WorldNode[], world: WorldNode[], frame: R
     const own = children.get(node.id) ?? [];
     const inner = new Map<string, TouchKind | undefined>();
     const ranked: { child: WorldNode; kind: TouchKind | undefined; recency: number }[] = [];
+    const earlierDirectories: WorldNode[] = [];
+    let currentDirectories = 0;
     const stronger = (child: WorldNode) => strength(currentKindOf(child)) > strength(collapsed) || frame.changes.has(child.id);
     for (const child of own) {
+      const directory = children.has(child.id);
       const whole = collapsed === undefined && folds(child) ? wholeKind(child) : undefined;
       if (whole !== undefined) {
         inner.set(child.id, whole);
-      } else if (!folds(node) || opened.has(node.id) || (children.has(child.id) && (collapsed === undefined ? held.has(child.id) : leavesOf(child).some(stronger)))) {
+        currentDirectories += 1;
+      } else if (!folds(node) || opened.has(node.id)) {
         inner.set(child.id, collapsed);
-      } else if (collapsed === undefined ? !held.has(child.id) : stronger(child)) {
-        ranked.push({ child, kind: collapsed === undefined ? kindOf(child) : currentKindOf(child), recency: collapsed === undefined ? recencyOf(child) : 0 });
-      } else if (collapsed === undefined) {
+      } else if (collapsed !== undefined) {
+        if (directory && leavesOf(child).some(stronger)) {
+          inner.set(child.id, collapsed);
+        } else if (stronger(child)) {
+          ranked.push({ child, kind: currentKindOf(child), recency: 0 });
+        }
+      } else if (directory) {
+        if (held.has(child.id)) {
+          inner.set(child.id, undefined);
+          currentDirectories += 1;
+        } else {
+          earlierDirectories.push(child);
+        }
+      } else if (held.has(child.id)) {
         inner.set(child.id, undefined);
+      } else {
+        ranked.push({ child, kind: kindOf(child), recency: recencyOf(child) });
       }
     }
     for (const kind of FOLD_KINDS) {
       ranked.filter(entry => entry.kind === kind).toSorted((a, b) => b.recency - a.recency).slice(0, keep).forEach(({ child }) => inner.set(child.id, collapsed));
     }
+    earlierDirectories.toSorted((a, b) => recencyOf(b) - recencyOf(a)).slice(0, Math.max(0, keep - currentDirectories)).forEach(child => inner.set(child.id, undefined));
     const folded = own.filter(child => !inner.has(child.id));
     if (folded.length > 0) {
       const kinds = collapsed === undefined ? frame.history : frame.current;
