@@ -1,9 +1,9 @@
 /*
- * The playback runs along the foot of the replay. Its time is a grid: a label, then a column per step, so the marks,
+ * The playback runs across the replay under its head. Its time is a grid: a label, then a column per step, so the marks,
  * the lanes and the events line up step by step; a long run narrows its columns to fit. Its rows are low, so the
- * foot leaves the world as much height as it can.
+ * bar leaves the world as much height as it can.
  */
-.playback { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-2) var(--space-6); border-top: var(--rule-hairline); }
+.playback { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-2) var(--space-6); border-bottom: var(--rule-hairline); }
 .controls { display: flex; flex: none; align-items: center; gap: var(--space-2); }
 .timeline {
   display: grid;

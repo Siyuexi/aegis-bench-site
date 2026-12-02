@@ -1,9 +1,9 @@
 /*
- * The replay fills the window under the console's bar: a short head, then the trajectory, the canvas and the open node
- * side by side, each scrolling on its own, and the playback along the foot. A narrow screen stacks them and scrolls the
+ * The replay fills the window under the console's bar: a short head, the playback across the page under it, then the
+ * trajectory, the canvas and the open node side by side, each scrolling on its own. A narrow screen stacks them and scrolls the
  * window instead.
  */
-.page { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: calc(100dvh - var(--nav-height)); }
+.page { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: calc(100dvh - var(--nav-height)); }
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3) var(--space-6); padding: var(--space-3) var(--space-6); border-bottom: var(--rule-hairline); }
 .text { display: grid; gap: var(--space-1); min-width: 0; }
 .heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }

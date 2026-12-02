@@ -1,10 +1,10 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useEffectEvent, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useConsoleBenchmark, useConsoleRun, useConsoleRunReplay, useConsoleTrajectories } from '../../../api/consoleClient';
 import type { WorldNode } from '../../../api/types';
 import { eventsByStep, footprintFrame, footprintNodes, frameAt, layerTouchesByStep, nodeOfChange, unfoldedNodes } from '../../../components/replay/frame';
-import { FOLD_KEEP, FOLD_KEEP_MAX, FOLD_KEEP_MIN, foldedFootprint, rootedNodes, type FoldGroup } from '../../../components/replay/fold';
+import { FOLD_KEEP, FOLD_KEEP_MAX, FOLD_KEEP_MIN, ROOT_PREFIX, foldedFootprint, rootedNodes, type FoldGroup } from '../../../components/replay/fold';
 import { childrenOf } from '../../../components/replay/layout';
 import { NodePanel } from '../../../components/replay/NodePanel';
 import { editAt, firstLineOf, nodeSignalsOf, seenViewOf, stepClockOf } from '../../../components/replay/panel';
@@ -42,11 +42,12 @@ export const COLUMN_MIN = 280;
 export const CANVAS_MIN = 240;
 
 /**
- * A run replayed over its task's world, filling the window: the trajectory down the left, the world's layers beside
- * it, the open node in a side panel, and the playback along the foot. The reader sizes the trajectory and the panel,
+ * A run replayed over its task's world, filling the window: the playback under the head, then the trajectory down the
+ * left, the world's layers beside it and the open node in a side panel. The reader sizes the trajectory and the panel,
  * folds the trajectory to a strip, and lets the panel take the canvas's room; on the whole screen the head keeps only
  * its controls. The step, the view, the hidden layers, the folds, the fold groups the reader opened, the open node and
- * how its panel shows it live in the address; playing moves the step one beat at a time.
+ * how its panel shows it live in the address; playing moves the step one beat at a time. A node the reader folds stays
+ * folded from step to step, until a step touches what it holds.
  */
 export function RunReplayPage() {
   const { t } = useTranslation();
@@ -80,24 +81,44 @@ export function RunReplayPage() {
   const next = stepIds.at(index + 1);
   const last = stepIds[stepIds.length - 1];
   const view: ReplayView = { ...parsed, step };
-  // The fold groups the reader opened stay open for the step they were opened at; the next step folds them again.
-  const onView = (change: Partial<ReplayView>) => {
-    const moved = change.step !== undefined && change.step !== step;
-    setParams(replaySearch({ ...view, ...(moved && { opened: [] }), ...change }), { replace: true, preventScrollReset: true });
+  // Moving to a step folds again the fold groups the reader opened, and opens every node the reader folded that holds
+  // what the step touches; a loose node at a layer's root sits in the layer's root directory.
+  const parentOf = new Map<string, string>([
+    ...world.nodes.map(node => [node.id, node.parent ?? `${ROOT_PREFIX}${node.layer}`] as const),
+    ...footprint.events.flatMap(({ change }) => (change.type === 'addNode' ? [[change.node.id, change.node.parent ?? `${ROOT_PREFIX}${change.node.layer}`] as const] : [])),
+  ]);
+  const movedTo = (at: ReplayView, to: number): Partial<ReplayView> => {
+    const reached = new Set<string>();
+    for (const touch of footprint.touches.filter(candidate => candidate.step === to)) {
+      for (let parent = parentOf.get(touch.node); parent !== undefined && !reached.has(parent); parent = parentOf.get(parent)) {
+        reached.add(parent);
+      }
+    }
+    return { opened: [], folded: at.folded.filter(id => !reached.has(id)) };
   };
+  const onView = (change: Partial<ReplayView>) => {
+    const moved = change.step !== undefined && change.step !== step ? movedTo(view, change.step) : {};
+    setParams(replaySearch({ ...view, ...moved, ...change }), { replace: true, preventScrollReset: true });
+  };
+  const onBeat = useEffectEvent((to: number) => {
+    setParams(current => {
+      const at = parseReplayView(current);
+      return replaySearch({ ...at, ...movedTo(at, to), step: to });
+    }, { replace: true, preventScrollReset: true });
+  });
 
   useEffect(() => {
     if (!playing || next === undefined) {
       return undefined;
     }
     const timer = setTimeout(() => {
-      setParams(current => replaySearch({ ...parseReplayView(current), step: next, opened: [] }), { replace: true, preventScrollReset: true });
+      onBeat(next);
       if (next === last) {
         setPlaying(false);
       }
     }, STEP_BEAT_MS / Number(speed));
     return () => clearTimeout(timer);
-  }, [playing, next, last, speed, setParams]);
+  }, [playing, next, last, speed]);
 
   const frame = frameAt(world, footprint, step);
   const clock = stepClockOf(trajectory.steps);
@@ -181,6 +202,11 @@ export function RunReplayPage() {
           </IconButton>
         </div>
       </header>
+      <ReplayPlayback
+        timeline={run.timeline} layers={shownLayers} layerTouches={layerTouches} events={events} current={step} last={last}
+        playing={playing} speed={speed} onStep={id => onView({ step: id })} onPlay={setPlaying} onSpeed={setSpeed}
+        onPrevious={previous === undefined ? undefined : () => onView({ step: previous })} onNext={next === undefined ? undefined : () => onView({ step: next })}
+      />
       <div
         ref={body} className={styles.body} data-panel={selected ? '' : undefined} data-maximized={selected && maximized ? '' : undefined}
         data-collapsed={collapsed ? '' : undefined} style={{ '--trajectory-width': collapsed ? 'auto' : `${trajectoryWidth}px`, '--panel-width': `${panelWidth}px` } as CSSProperties}
@@ -217,11 +243,6 @@ export function RunReplayPage() {
           </>
         )}
       </div>
-      <ReplayPlayback
-        timeline={run.timeline} layers={shownLayers} layerTouches={layerTouches} events={events} current={step} last={last}
-        playing={playing} speed={speed} onStep={id => onView({ step: id })} onPlay={setPlaying} onSpeed={setSpeed}
-        onPrevious={previous === undefined ? undefined : () => onView({ step: previous })} onNext={next === undefined ? undefined : () => onView({ step: next })}
-      />
     </div>
   );
 }
