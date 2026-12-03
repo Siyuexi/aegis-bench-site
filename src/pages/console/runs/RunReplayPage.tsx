@@ -212,7 +212,7 @@ export function RunReplayPage() {
         data-collapsed={collapsed ? '' : undefined} style={{ '--trajectory-width': collapsed ? 'auto' : `${trajectoryWidth}px`, '--panel-width': `${panelWidth}px` } as CSSProperties}
       >
         <ReplayTrajectory
-          steps={trajectory.steps} layers={shownLayers} layerTouches={layerTouches} current={step} onStep={id => onView({ step: id })} onSelect={onSelect}
+          steps={trajectory.steps} agent={trajectory.agent.name} layers={shownLayers} layerTouches={layerTouches} current={step} onStep={id => onView({ step: id })} onSelect={onSelect}
           touches={footprint.touches.filter(touch => touch.step === step)} events={events.get(step) ?? []} collapsed={collapsed} onCollapse={setCollapsed}
         />
         <ResizeHandle

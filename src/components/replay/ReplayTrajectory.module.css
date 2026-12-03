@@ -33,5 +33,7 @@
 .field { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--space-2); }
 .lines { display: grid; gap: var(--space-1); min-width: 0; }
 .line { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: var(--space-2); }
+/* A verb or an event's type with its mark before it: the kind's cell for a verb, the change's badge for an event. */
+.verb { display: inline-flex; align-items: center; gap: var(--space-1); }
 .node { justify-self: start; padding: 0; border: 0; background: none; color: var(--text-main); font: var(--type-mono); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .node:hover { text-decoration: underline; }

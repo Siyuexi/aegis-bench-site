@@ -2,11 +2,15 @@ import { clsx } from 'clsx';
 import { Fragment, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Span } from '../../api/types';
+import { languageOf } from '../../ui/highlight';
 import { EdgeArrowIcon } from '../../ui/icons';
+import { NodeId } from '../../ui/name';
 import { AtifFields } from '../trajectory/AtifStep';
+import { ChangeBadge } from './ChangeBadge';
 import { ChangeDetail } from './ChangeDetail';
 import { ContentView } from './ContentView';
 import { LogList } from './LogList';
+import { changeMarkOf } from './frame';
 import { contentRows, diffRows, linesSeen, type PanelBlockProps } from './panel';
 import { TimeSeriesChart } from './TimeSeriesChart';
 import { TraceWaterfall } from './TraceWaterfall';
@@ -27,10 +31,14 @@ export function PanelSection({ title, children }: { title: string; children: Rea
   );
 }
 
+/** The record's fields that name a node, which show as an id and open that node. */
+const NODE_FIELDS = ['id', 'parent'];
+
 /** The node's record as the world keeps it at the step; a file's text has a block of its own. */
 export function RecordBlock({ node }: PanelBlockProps) {
   const { t } = useTranslation();
-  return <PanelSection title={t('console.replay.panel.record')}><AtifFields record={Object.fromEntries(Object.entries(node).filter(([name]) => name !== 'content'))} /></PanelSection>;
+  const record = Object.fromEntries(Object.entries(node).filter(([name]) => name !== 'content'));
+  return <PanelSection title={t('console.replay.panel.record')}><AtifFields record={record} nodeFields={NODE_FIELDS} /></PanelSection>;
 }
 
 /** A file's or a part's text, in the file's line numbers: the lines the agent saw or the edit the step made, or all of it with every line seen so far marked. */
@@ -43,9 +51,16 @@ export function ContentBlock({ node, scope, seen, step, touches, firstLine, edit
   const rows = scope === 'whole' ? contentRows(node.content, linesSeen(touches, step), undefined, firstLine)
     : edit ? diffRows(edit.before, edit.after, edit.firstLine)
       : lines ? contentRows(node.content, [lines], lines, firstLine) : undefined;
+  const edited = scope !== 'whole' && edit !== undefined;
   return rows && (
     <PanelSection title={t('console.replay.panel.content')}>
-      {rows.length === 0 ? <p className="t-small c-faint">{t('console.replay.panel.unchanged')}</p> : <ContentView rows={rows} />}
+      {rows.length === 0 ? <p className="t-small c-faint">{t('console.replay.panel.unchanged')}</p> : (
+        <ContentView
+          rows={rows} language={languageOf(node.label)}
+          before={{ text: edited ? edit.before : node.content, first: edited ? edit.firstLine : firstLine }}
+          after={{ text: edited ? edit.after : node.content, first: edited ? edit.firstLine : firstLine }}
+        />
+      )}
     </PanelSection>
   );
 }
@@ -168,8 +183,8 @@ export function EventsBlock({ step, events, onStep }: PanelBlockProps) {
           <li key={`${event.step} ${index}`}>
             <button type="button" className={clsx(styles.row, styles.eventRow)} aria-current={event.step === step ? 'step' : undefined} data-later={event.step > step ? '' : undefined} onClick={() => onStep(event.step)}>
               <span className="t-mono c-faint">{event.step}</span>
-              <span className="t-mono">{event.change.type}</span>
-              <span className="t-mono c-muted">{event.change.type === 'setNode' && event.change.content !== undefined ? `${event.change.node}  content` : <ChangeDetail change={event.change} />}</span>
+              <span className={styles.marked}><ChangeBadge change={changeMarkOf(event.change)} /><span className="t-mono">{event.change.type}</span></span>
+              <span className="t-mono c-muted">{event.change.type === 'setNode' && event.change.content !== undefined ? <><NodeId id={event.change.node} />{'  content'}</> : <ChangeDetail change={event.change} />}</span>
             </button>
           </li>
         ))}
@@ -196,7 +211,7 @@ export function EdgesBlock({ node, edges, members, onSelect }: PanelBlockProps) 
                   <span className={clsx(styles.edgeType, 't-mono c-muted')}>
                     {edge.from === node.id ? <>{edge.type}<EdgeArrowIcon direction="right" /></> : <><EdgeArrowIcon direction="left" />{edge.type}</>}
                   </span>
-                  <span className="t-mono">{other}</span>
+                  <NodeId id={other} />
                 </>
               ));
             })}
@@ -205,7 +220,7 @@ export function EdgesBlock({ node, edges, members, onSelect }: PanelBlockProps) 
       )}
       {members.length > 0 && (
         <PanelSection title={t('console.replay.panel.children', { count: members.length })}>
-          <ul className={styles.rows}>{members.map(member => row(member.id, member.id, <span className="t-mono">{member.label}</span>))}</ul>
+          <ul className={styles.rows}>{members.map(member => row(member.id, member.id, <NodeId id={member.id}>{<span className="c-muted"> — {member.label}</span>}</NodeId>))}</ul>
         </PanelSection>
       )}
     </>

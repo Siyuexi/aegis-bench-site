@@ -18,6 +18,7 @@
 | `legend.tsx` | 图例：说明一部分内容里各个标记的含义，收在工具条末尾的按钮里，读者第一次见到时自己打开一次 |
 | `code.tsx`、`highlight.ts` | 源码：按文件名选语法、带行号、按开发者视角着色的代码框，以及给其他组件复用的逐行着色 |
 | `patch.tsx`、`patchRows.ts`、`source.tsx` | 补丁：按代码审查的样子显示统一格式的 diff；按文件名在补丁和源码之间选择显示方式 |
+| `name.tsx` | 名字：节点 id 和路径，前缀、目录退后，名字本身突出 |
 | `resizer.tsx`、`storedSize.ts` | 读者自己调宽度的分栏：栏间的拖动条，以及记在浏览器里的宽度 |
 | `windowFoot.ts` | 让一栏的底边落在窗口底边：记下它从哪里开始，高度随之算出 |
 | `split.tsx`、`detailLayout.ts`、`clamp.tsx` | 列表项细节的两种打开方式：旁边的详情栏，或在行下展开；以及被挤窄时收成一行、可在原处展开的长文字 |
@@ -174,6 +175,7 @@
 | `CodeView`、`CodeBox`、`LineText` | 源码按开发者视角显示：`CodeView` 给出带行号的代码框，语言由 `highlight.ts` 的 `languageOf` 按文件名（扩展名，或 `Dockerfile` 这类整个文件名）选出，认不出的显示为纯文本；Markdown 也只着色、不排版。颜色是 `--syntax-*`，关掉连字，按敲入的原字符显示。框在自己里面横向、纵向滚动，长行不折行；窄屏下高度不超过 `--code-max-height-narrow`。语法在第一次显示某种语言时才加载，加载完之前先显示纯文本。补丁这类自己排行的视图用 `CodeBox` 和 `LineText`，由 `useHighlightedLines` 取得逐行的着色 |
 | `PatchView` | 统一格式的 diff，按代码审查的样子显示：文件头（`diff --git`、`---`、`+++`）原样保留、颜色弱化；hunk 头加 `--bg-info-soft` 底；增删行用 `--bg-success-soft`、`--bg-warning-soft` 底，带旧行号、新行号和加减图标；代码按所改文件的语言着色。只做统一视图。行按每行的标记读出，不依赖 hunk 头里的行数，记录里被截断或改过的补丁也照样显示。只有 hunk 的补丁由 `path` 给出文件名 |
 | `SourceFile` | 一个文件的文字：`.patch`、`.diff` 用 `PatchView`，其余用 `CodeView` |
+| `NodeId`、`PathText` | 节点 id（如 `file:src/app/db.py`）的前缀用 `--syntax-function`，路径的目录用 `--text-muted`，最后一段用正文色；凡是显示节点 id 或文件路径的地方都用它们，不各自着色。自己排行、只要语法颜色的视图取 `code.module.css` 的 `.syntax` |
 | `InfoHint` | 一个小的圆形 ⓘ 按钮，悬停时说明旁边的内容；页面上的解释性小字一律收进它 |
 | `Legend`、`LegendGroup`、`LegendRow` | 图例：放在所说明内容的工具条末尾，是带 `LegendIcon` 的安静圆形图标按钮，读屏名称取 `ui.legend`；点击后在旁边打开玻璃卡片（`hint.module.css` 的 `.popover`），标题「图例」下是几组标记，每组一行标题，下面每行左边一栏画出页面上的标记，右边写它的含义。读者第一次打开带某种图例的页面时，按钮进入视野后卡片自己打开一次，底部带「已了解」按钮；点这个按钮、点卡片外面或按 Esc 都算已看过，由浏览器按调用方给的键（`storageKey`）记住，以后只在点击时打开，不再带底部按钮。是否看过是读者自己的记录，不写进地址；同一页面上有几个同一种图例时，只有一个会自己打开。卡片浮在页面之上，取按钮所在容器的 `data-half`，标记照样用这一半的颜色 |
 | `ResizeHandle`、`useStoredSize` | 两栏之间的拖动条：拖动或用左右方向键调整一侧栏的宽度，双击恢复默认；悬停、拖动和聚焦时显出一条线。宽度是读者的偏好，由 `useStoredSize` 记在浏览器里，不写进地址，并限制在上下限之间 |

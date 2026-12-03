@@ -25,6 +25,8 @@
 .row[data-later] { opacity: .45; }
 .touchRow { grid-template-columns: var(--space-6) var(--space-2) max-content minmax(0, 1fr); }
 .eventRow { grid-template-columns: var(--space-6) max-content minmax(0, 1fr); }
+/* An event's type with its change's badge before it. */
+.marked { display: inline-flex; align-items: center; gap: var(--space-1); }
 .nodeRow { grid-template-columns: max-content minmax(0, 1fr); }
 /* An edge's type with an arrow out of the node or into it, drawn at the small size beside the text. */
 .edgeType { display: inline-flex; align-items: center; gap: var(--space-1); }

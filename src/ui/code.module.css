@@ -1,8 +1,8 @@
 /*
  * Code in the panel's look. The grammar colours a token with a --shiki-* property; each points at a syntax token, so
- * both themes colour code from tokens.css.
+ * both themes colour code from tokens.css. A view that draws its own lines takes the colours alone, from .syntax.
  */
-.code {
+.syntax, .code {
   --shiki-foreground: var(--syntax-plain);
   --shiki-background: var(--bg-panel);
   --shiki-token-keyword: var(--syntax-keyword);
@@ -15,6 +15,8 @@
   --shiki-token-inserted: var(--syntax-string);
   --shiki-token-comment: var(--syntax-comment);
   --shiki-token-punctuation: var(--syntax-punctuation);
+}
+.code {
   margin: 0;
   padding: var(--space-3) 0;
   border: var(--rule-hairline);

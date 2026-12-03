@@ -4,9 +4,11 @@ import type { Touch, TouchKind, TrajectoryStep, WorldEvent, WorldLayer } from '.
 import { ArrowIcon, IconButton } from '../../ui/controls';
 import { InfoHint } from '../../ui/hint';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/media';
+import { NodeId } from '../../ui/name';
 import { AtifFields, AtifStepSummary } from '../trajectory/AtifStep';
+import { ChangeBadge } from './ChangeBadge';
 import { ChangeDetail } from './ChangeDetail';
-import { nodeOfChange } from './frame';
+import { changeMarkOf, nodeOfChange } from './frame';
 import marks from './marks.module.css';
 import styles from './ReplayTrajectory.module.css';
 
@@ -16,8 +18,11 @@ import styles from './ReplayTrajectory.module.css';
  * touched and the events it caused, each node a way to open it in the panel. The steps still to come are faded.
  * Folded, it is a strip that keeps the current step in sight and opens it again, leaving its room to the world.
  */
-export function ReplayTrajectory({ steps, layers, layerTouches, touches, events, current, collapsed, onCollapse, onStep, onSelect }: {
+export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, events, current, collapsed, onCollapse, onStep, onSelect }: {
   steps: TrajectoryStep[];
+
+  /** The name of the agent system the trajectory records, whose tools' arguments are shown as it writes them */
+  agent: string;
   layers: WorldLayer[];
   layerTouches: Map<number, Map<string, TouchKind>>;
 
@@ -38,7 +43,7 @@ export function ReplayTrajectory({ steps, layers, layerTouches, touches, events,
   useEffect(() => {
     currentRow.current?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
   }, [current, reduceMotion]);
-  const node = (id: string) => <button type="button" className={styles.node} onClick={() => onSelect(id)}>{id}</button>;
+  const node = (id: string) => <button type="button" className={styles.node} onClick={() => onSelect(id)}><NodeId id={id} /></button>;
   const field = (name: string, lines: ReactNode[]) => lines.length > 0 && (
     <div className={styles.field}>
       <span className="t-mono c-faint">{name}</span>
@@ -80,17 +85,17 @@ export function ReplayTrajectory({ steps, layers, layerTouches, touches, events,
                 {(step.tool_calls ?? []).map(call => (
                   <div key={call.tool_call_id} className={styles.field}>
                     <span className="t-mono c-faint">arguments</span>
-                    <AtifFields record={call.arguments} />
+                    <AtifFields record={call.arguments} agent={agent} call={call} />
                   </div>
                 ))}
                 {field('touches', touches.map((touch, index) => (
-                  <span key={`${touch.node} ${index}`} className={styles.line}><span className="t-mono c-muted">{touch.verb}</span>{node(touch.node)}</span>
+                  <span key={`${touch.node} ${index}`} className={styles.line}><span className={styles.verb}><span className={marks.cell} data-kind={touch.kind} /><span className="t-mono c-muted">{touch.verb}</span></span>{node(touch.node)}</span>
                 )))}
                 {field('events', events.map((event, index) => {
                   const id = nodeOfChange(event.change);
                   return (
                     <span key={index} className={styles.line}>
-                      <span className="t-mono c-muted">{event.change.type}</span>
+                      <span className={styles.verb}><ChangeBadge change={changeMarkOf(event.change)} /><span className="t-mono c-muted">{event.change.type}</span></span>
                       {id === undefined ? <span className="t-mono"><ChangeDetail change={event.change} /></span> : node(id)}
                     </span>
                   );

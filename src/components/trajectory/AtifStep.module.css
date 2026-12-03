@@ -16,3 +16,4 @@
 .items { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .items > li + li { padding-top: var(--space-2); border-top: var(--rule-hairline); }
 .scalar { max-height: 20rem; margin: 0; overflow: auto; color: var(--text-main); font: var(--type-code); white-space: pre-wrap; overflow-wrap: anywhere; }
+.number { color: var(--syntax-number); }

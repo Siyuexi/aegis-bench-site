@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { ReplayPanelBlock } from '../../api/types';
 import { PANEL_SCOPES, type PanelScope } from '../../routes/consoleReplay';
 import { IconButton, SegmentedControl, TextLink } from '../../ui/controls';
+import { NodeId } from '../../ui/name';
 import { CloseIcon, MaximizeIcon } from '../../ui/icons';
 import { PANEL_BLOCKS } from './blocks';
 import type { PanelBlockProps } from './panel';
@@ -29,7 +30,7 @@ export function NodePanel({ layerName, blocks, maximized, fileAddress, onScope, 
     <aside className={styles.panel} aria-label={t('console.replay.panel.label', { node: node.label })}>
       <header className={styles.head}>
         <div className={styles.title}>
-          <span className="t-mono">{node.id}</span>
+          <NodeId id={node.id} />
           <span className="t-micro c-faint">{layerName}</span>
           {fileAddress && <TextLink className="t-micro" to={fileAddress}>{t('console.replay.panel.openFile')}</TextLink>}
         </div>

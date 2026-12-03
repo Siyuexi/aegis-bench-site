@@ -1,0 +1,6 @@
+/*
+ * An argument's lines in one column, set in from the box's edge as a file's text is from its numbers; a long one stops
+ * at the height a plain value does and scrolls within its box.
+ */
+.argument { --code-columns: auto; max-height: 20rem; }
+.line { padding: 0 var(--space-4) 0 var(--space-3); }

@@ -1,0 +1,4 @@
+/* A node's id or a path: its prefix and directories set back from the name, which takes the text's colour. */
+.name { color: var(--text-main); overflow-wrap: anywhere; }
+.prefix { color: var(--syntax-function); }
+.directories { color: var(--text-muted); }

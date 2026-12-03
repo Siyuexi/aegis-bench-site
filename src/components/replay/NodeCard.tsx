@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import type { Touch, WorldNode } from '../../api/types';
+import { NodeId } from '../../ui/name';
 import marks from './marks.module.css';
 import styles from './NodeCard.module.css';
 
@@ -26,7 +27,7 @@ export function NodeCard({ node, status, touches, hidden }: {
   const attributes = Object.entries(node.attrs ?? {});
   return (
     <div className={styles.card}>
-      <p className="t-mono">{node.id}</p>
+      <p><NodeId id={node.id} /></p>
       <p className={styles.kind}>
         <span className="t-mono c-muted">{node.type}</span>
         {status !== undefined && <span className={marks.status} data-status={node.status}>{status}</span>}
