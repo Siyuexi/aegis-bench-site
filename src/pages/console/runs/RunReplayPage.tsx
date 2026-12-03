@@ -34,7 +34,7 @@ export const PANEL_WIDTH_KEY = 'aegis.replay.panelWidth';
 
 /** Where the browser keeps how many children of each kind the footprint's parents keep in view. */
 export const FOLD_KEEP_KEY = 'aegis.replay.foldKeep';
-export const TRAJECTORY_WIDTH = 400;
+export const TRAJECTORY_WIDTH = 460;
 export const PANEL_WIDTH = 380;
 
 /** No column narrows below this, and the canvas keeps at least this much beside a widened panel. */

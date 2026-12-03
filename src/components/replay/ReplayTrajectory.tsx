@@ -83,7 +83,7 @@ export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, 
             {step.step_id === current && (touches.length > 0 || events.length > 0 || (step.tool_calls ?? []).length > 0) && (
               <div className={styles.detail}>
                 {(step.tool_calls ?? []).map(call => (
-                  <div key={call.tool_call_id} className={styles.field}>
+                  <div key={call.tool_call_id} className={styles.arguments}>
                     <span className="t-mono c-faint">arguments</span>
                     <AtifFields record={call.arguments} agent={agent} call={call} />
                   </div>
