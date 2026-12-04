@@ -2,7 +2,7 @@ import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { touchKindValues } from '../../api/schema';
 import type { TouchKind } from '../../api/types';
-import { REPLAY_VIEWS, type ReplayViewMode } from '../../routes/consoleReplay';
+import { REPLAY_VIEWS, TRACK_STEPS, type ReplayViewMode, type TrackCell } from '../../routes/consoleReplay';
 import { IconButton } from '../../ui/controls';
 import { MinusIcon, PlusIcon } from '../../ui/icons';
 import { Legend, LegendGroup, LegendRow } from '../../ui/legend';
@@ -38,6 +38,9 @@ const LEGEND_COUNTS = ['visited', 'seen'] as const;
 const FOLD_GROUP_SAMPLE = { read: 8, write: 0, seen: 0 };
 const CURRENT_FOLD_GROUP_SAMPLE = { read: 12, write: 0, seen: 0 };
 
+/** The word each column of touches is headed with. */
+const TRACK_STEP_WORDS = { earlier: 'history', current: 'current' } as const;
+
 /** A node's box as the canvas marks it, by what the run did to it so far and what the current step does. */
 export function NodeSample({ mark, current }: { mark: NodeMark; current?: TouchKind }) {
   return <span className={clsx(marks.node, styles.node)} data-mark={mark} data-current={current}><span className="t-mono">node</span></span>;
@@ -47,9 +50,12 @@ export function NodeSample({ mark, current }: { mark: NodeMark; current?: TouchK
  * What the replay's views and marks mean, each mark drawn as the replay draws it: what each view shows, each way of
  * touching a node and of folding in earlier steps and in the current one, how many of each kind a parent keeps in
  * view, which the reader sets as `keep`, the view's other marks, the lines, a step's cells for the layers, the events'
- * changes, and how a layer's counts are counted.
+ * changes, and how a layer's counts are counted. In the footprint each touch's mark is a switch: turned off, the
+ * footprint stops tracking the nodes it marks, which `untracked` names.
  */
-export function ReplayLegend({ storageKey, view, keep, onKeep }: { storageKey: string; view: ReplayViewMode; keep: number; onKeep: (keep: number) => void }) {
+export function ReplayLegend({ storageKey, view, keep, onKeep, untracked, onTrack }: {
+  storageKey: string; view: ReplayViewMode; keep: number; onKeep: (keep: number) => void; untracked: ReadonlySet<TrackCell>; onTrack: (cell: TrackCell) => void;
+}) {
   const { t } = useTranslation();
   return (
     <Legend storageKey={storageKey}>
@@ -61,7 +67,25 @@ export function ReplayLegend({ storageKey, view, keep, onKeep }: { storageKey: s
           {null}
         </LegendRow>
         {touchKindValues.map(kind => (
-          <LegendRow key={kind} mark={<span className={styles.pair}><NodeSample mark={kind} /><NodeSample mark="untouched" current={kind} /></span>}>
+          <LegendRow
+            key={kind}
+            mark={
+              <span className={styles.pair}>
+                {TRACK_STEPS.map(at => {
+                  const sample = at === 'earlier' ? <NodeSample mark={kind} /> : <NodeSample mark="untouched" current={kind} />;
+                  const cell: TrackCell = `${at}.${kind}`;
+                  return view === 'footprint' ? (
+                    <button
+                      key={at} type="button" className={styles.track} aria-pressed={!untracked.has(cell)} onClick={() => onTrack(cell)}
+                      aria-label={t('console.replay.legend.track', { kind: t(`console.replay.legend.node.${kind}`), step: t(`console.replay.legend.steps.${TRACK_STEP_WORDS[at]}`) })}
+                    >
+                      {sample}
+                    </button>
+                  ) : <span key={at}>{sample}</span>;
+                })}
+              </span>
+            }
+          >
             {t(`console.replay.legend.node.${kind}`)}
           </LegendRow>
         ))}

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useConsoleBenchmark, useConsoleRun, useConsoleRunReplay, useConsoleTrajectories } from '../../../api/consoleClient';
 import type { WorldNode } from '../../../api/types';
-import { eventsByStep, footprintFrame, footprintNodes, frameAt, layerTouchesByStep, nodeOfChange, unfoldedNodes } from '../../../components/replay/frame';
+import { eventsByStep, footprintFrame, footprintNodes, frameAt, layerTouchesByStep, nodeOfChange, trackedFrame, unfoldedNodes } from '../../../components/replay/frame';
 import { FOLD_KEEP, FOLD_KEEP_MAX, FOLD_KEEP_MIN, ROOT_PREFIX, foldedFootprint, rootedNodes, type FoldGroup } from '../../../components/replay/fold';
 import { childrenOf } from '../../../components/replay/layout';
 import { NodePanel } from '../../../components/replay/NodePanel';
@@ -136,12 +136,14 @@ export function RunReplayPage() {
   const wholeLayers = new Set(layers.filter(layer => layer.drawnWhole).map(layer => layer.id));
   // What stands at a layer's root and holds nothing is drawn in the layer's root directory, in both views.
   const rooted = rootedNodes(frame.nodes, layers);
-  const inView = (view.view === 'footprint' ? rootedNodes(footprintNodes(frame, wholeLayers), layers) : rooted).filter(node => !view.hidden.includes(node.layer));
-  const drawn = view.view === 'footprint' ? footprintFrame(frame) : frame;
+  // The footprint draws what the run touched in the legend's cells the reader tracks, and what holds it.
+  const tracked = view.view === 'footprint' ? trackedFrame(frame, new Set(view.untracked)) : frame;
+  const inView = (view.view === 'footprint' ? rootedNodes(footprintNodes(tracked, wholeLayers), layers) : rooted).filter(node => !view.hidden.includes(node.layer));
+  const drawn = view.view === 'footprint' ? footprintFrame(tracked) : frame;
   const touchesByNode = Map.groupBy(footprint.touches.filter(touch => touch.step <= step), touch => touch.node);
   const lastStep = new Map([...touchesByNode].map(([id, touches]) => [id, touches[touches.length - 1].step]));
   // The footprint folds what the run touched longer ago; the whole world shows every node, as the reader folds it.
-  const grouped = view.view === 'footprint' ? foldedFootprint(inView, rooted, frame, layers, lastStep, keep, new Set(view.opened)) : { nodes: inView, groups: new Map<string, FoldGroup>() };
+  const grouped = view.view === 'footprint' ? foldedFootprint(inView, rooted, tracked, layers, lastStep, keep, new Set(view.opened)) : { nodes: inView, groups: new Map<string, FoldGroup>() };
   const folded = new Set(view.folded);
   const unfolded = unfoldedNodes(grouped.nodes, folded);
   const shownLayers = layers.filter(layer => !view.hidden.includes(layer.id));
@@ -163,7 +165,7 @@ export function RunReplayPage() {
     return layer.name;
   };
   const onSelect = (id: string) => onView({ node: id === view.node ? undefined : id });
-  const toggled = (list: string[], id: string) => (list.includes(id) ? list.filter(entry => entry !== id) : [...list, id]);
+  const toggled = <T extends string>(list: T[], id: T) => (list.includes(id) ? list.filter(entry => entry !== id) : [...list, id]);
   const selectedTouches = selected ? footprint.touches.filter(touch => touch.node === selected.id) : [];
   const seen = seenViewOf(selectedTouches, step, trajectory.steps);
   const scope = seen ? view.scope ?? 'seen' : 'whole';
@@ -207,7 +209,10 @@ export function RunReplayPage() {
               );
             })}
           </div>
-          <ReplayLegend storageKey={REPLAY_LEGEND_KEY} view={view.view} keep={keep} onKeep={setKeep} />
+          <ReplayLegend
+            storageKey={REPLAY_LEGEND_KEY} view={view.view} keep={keep} onKeep={setKeep}
+            untracked={new Set(view.untracked)} onTrack={cell => onView({ untracked: toggled(view.untracked, cell) })}
+          />
           <IconButton label={t(fullscreen ? 'console.replay.leaveFullscreen' : 'console.replay.fullscreen')} onClick={() => setFullscreen(!fullscreen)}>
             <FullscreenIcon leave={fullscreen} />
           </IconButton>

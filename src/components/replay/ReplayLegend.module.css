@@ -6,3 +6,9 @@
 .group { display: flex; height: var(--space-6); }
 /* How many of each kind a parent keeps, between the buttons that change it, under the grid of marks. */
 .keep { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+/* A touch's mark in the footprint is a switch: turned off, the mark fades under a stroke across it. */
+.track { position: relative; display: inline-flex; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; }
+.track > * { transition: opacity var(--duration-base); }
+.track[aria-pressed="false"] > * { opacity: .3; }
+.track::after { content: ""; position: absolute; inset: 50% calc(-1 * var(--space-1)) auto; border-top: var(--size-stroke) solid var(--text-muted); transform: rotate(-20deg) scaleX(0); transition: transform var(--duration-base) var(--ease-out); }
+.track[aria-pressed="false"]::after { transform: rotate(-20deg) scaleX(1); }

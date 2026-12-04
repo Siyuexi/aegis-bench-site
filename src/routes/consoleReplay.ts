@@ -1,4 +1,6 @@
 import { generatePath } from 'react-router-dom';
+import { touchKindValues } from '../api/schema';
+import type { TouchKind } from '../api/types';
 import { pathWithSearch } from './address';
 import { LIST_SEPARATOR } from './comparison';
 import { CONSOLE_ROUTES } from './console';
@@ -22,6 +24,15 @@ export type TreeArrangement = (typeof TREE_ARRANGEMENTS)[number];
 export const DEFAULT_TREE_ARRANGEMENT: TreeArrangement = 'tree';
 
 /**
+ * The legend's cells a footprint node falls in: how the current step touched it, or else how the run touched it in
+ * earlier steps. The reader turns cells off to stop tracking their nodes; the address names the cells turned off.
+ */
+export const TRACK_STEPS = ['earlier', 'current'] as const;
+export type TrackStep = (typeof TRACK_STEPS)[number];
+export type TrackCell = `${TrackStep}.${TouchKind}`;
+export const TRACK_CELLS: TrackCell[] = TRACK_STEPS.flatMap(at => touchKindValues.map(kind => `${at}.${kind}` as const));
+
+/**
  * How the side panel shows a node's data: as the agent saw it at a step, or whole. The address leaves it unsaid while
  * the panel shows what the agent saw, or the whole when the agent never saw any of the node's data.
  */
@@ -30,14 +41,17 @@ export type PanelScope = (typeof PANEL_SCOPES)[number];
 
 /**
  * A replay's state in its address: the step it shows, the view, how its trees are arranged, the layers the reader hid,
- * the nodes the reader folded, the footprint's fold groups the reader opened, and the node open in the side panel. A
- * replay without a step shows the trajectory's first.
+ * the legend's cells the footprint no longer tracks, the nodes the reader folded, the footprint's fold groups the
+ * reader opened, and the node open in the side panel. A replay without a step shows the trajectory's first.
  */
 export interface ReplayView {
   step?: number;
   view: ReplayViewMode;
   arrangement: TreeArrangement;
   hidden: string[];
+
+  /** The legend's cells whose nodes the footprint no longer tracks */
+  untracked: TrackCell[];
   folded: string[];
   opened: string[];
   node?: string;
@@ -62,9 +76,14 @@ export function parseReplayView(params: URLSearchParams): ReplayView {
   if (scope !== undefined && !PANEL_SCOPES.includes(scope as PanelScope)) {
     throw new Error(`a replay's panel has no scope ${scope}`);
   }
+  const untracked = params.get('untrack')?.split(LIST_SEPARATOR) ?? [];
+  const unknown = untracked.find(cell => !TRACK_CELLS.includes(cell as TrackCell));
+  if (unknown !== undefined) {
+    throw new Error(`a replay's legend has no cell ${unknown}`);
+  }
   return {
     step: step === undefined ? undefined : Number(step), view: view as ReplayViewMode, arrangement: arrangement as TreeArrangement,
-    hidden: params.get('hide')?.split(LIST_SEPARATOR) ?? [], folded: params.get('fold')?.split(LIST_SEPARATOR) ?? [],
+    hidden: params.get('hide')?.split(LIST_SEPARATOR) ?? [], untracked: untracked as TrackCell[], folded: params.get('fold')?.split(LIST_SEPARATOR) ?? [],
     opened: params.get('open')?.split(LIST_SEPARATOR) ?? [], node: params.get('node') ?? undefined,
     scope: scope as PanelScope | undefined,
   };
@@ -84,6 +103,9 @@ export function replaySearch(view: Partial<ReplayView>): URLSearchParams {
   }
   if (view.hidden?.length) {
     params.set('hide', view.hidden.join(LIST_SEPARATOR));
+  }
+  if (view.untracked?.length) {
+    params.set('untrack', view.untracked.join(LIST_SEPARATOR));
   }
   if (view.folded?.length) {
     params.set('fold', view.folded.join(LIST_SEPARATOR));

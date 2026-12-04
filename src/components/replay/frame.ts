@@ -1,5 +1,6 @@
 import { touchKindValues } from '../../api/schema';
 import type { Footprint, Touch, TouchKind, World, WorldChange, WorldEdge, WorldEvent, WorldNode } from '../../api/types';
+import type { TrackCell } from '../../routes/consoleReplay';
 
 /*
  * A replay's frame: the world as it stands after one step, and how each node is marked by what the run has done to it
@@ -154,6 +155,33 @@ export function footprintFrame(frame: ReplayFrame): ReplayFrame {
     ...frame,
     marks: new Map([...frame.marks].map(([id, mark]) => [id, mark === 'linked' ? frame.history.get(id) ?? 'untouched' : mark])),
     links: frame.links.filter(edge => frame.history.has(edge.from) && frame.history.has(edge.to)),
+  };
+}
+
+/** The legend's cell a node falls in: how the current step touched it, or else how the run touched it before. */
+export function trackCellOf(frame: ReplayFrame, id: string): TrackCell | undefined {
+  const [now, before] = [frame.current.get(id), frame.history.get(id)];
+  return now !== undefined ? `current.${now}` : before !== undefined ? `earlier.${before}` : undefined;
+}
+
+/**
+ * A frame with the nodes of the legend's cells the reader turned off taken as never touched, so the footprint leaves
+ * them out, counts them in no fold group or layer, and draws no link to them. One that holds a tracked node still
+ * stands, unmarked, as what holds it.
+ */
+export function trackedFrame(frame: ReplayFrame, untracked: ReadonlySet<TrackCell>): ReplayFrame {
+  if (untracked.size === 0) {
+    return frame;
+  }
+  const off = new Set([...frame.history.keys(), ...frame.current.keys()].filter(id => {
+    const cell = trackCellOf(frame, id);
+    return cell !== undefined && untracked.has(cell);
+  }));
+  const kept = <T>(entries: Map<string, T>) => new Map([...entries].filter(([id]) => !off.has(id)));
+  return {
+    ...frame, history: kept(frame.history), current: kept(frame.current), changes: kept(frame.changes),
+    marks: new Map([...frame.marks].map(([id, mark]) => [id, off.has(id) && mark !== 'removed' ? 'untouched' : mark])),
+    links: frame.links.filter(edge => !off.has(edge.from) && !off.has(edge.to)),
   };
 }
 

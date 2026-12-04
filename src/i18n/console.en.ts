@@ -599,6 +599,7 @@ export const consoleEn: ConsoleMessages = {
       mode: { footprint: 'Nodes visible to the agent, read or written by it', global: 'The whole topology of the world' },
       nodes: 'Nodes',
       steps: { history: 'Earlier steps', current: 'Current step' },
+      track: 'Track the nodes marked {{kind}} in {{step}}',
       node: {
         untouched: 'Not yet touched',
         seen: 'Visible',

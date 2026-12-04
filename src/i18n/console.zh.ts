@@ -595,6 +595,7 @@ export const consoleZh = {
       mode: { footprint: 'agent 可见、读取和写入的节点', global: '世界的完整拓扑' },
       nodes: '节点',
       steps: { history: '过往步骤', current: '当前步骤' },
+      track: '跟踪{{step}}{{kind}}的节点',
       node: {
         untouched: '尚未被触及',
         seen: '可见',
