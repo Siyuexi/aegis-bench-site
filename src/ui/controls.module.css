@@ -57,6 +57,9 @@
 /* Positioned after the thumb in source order, the choices paint above it. */
 .segment { position: relative; height: var(--control-small); padding: 0 var(--space-4); border-radius: var(--radius-full); color: var(--text-muted); font: var(--type-micro); line-height: 1; white-space: nowrap; transition: color var(--duration-base); }
 .segment:hover, .segment[aria-pressed="true"] { color: var(--text-main); }
+/* A choice drawn as a picture is as narrow as its icon allows, the icon at the small controls' size. */
+.iconSegment { display: inline-flex; align-items: center; padding: 0 var(--space-3); }
+.iconSegment svg { width: var(--icon-small); height: var(--icon-small); }
 /* A long run of choices, such as a captioned one, must fit the narrow window. */
 @media (max-width: 760px) {
   .segment { padding: 0 var(--space-3); }

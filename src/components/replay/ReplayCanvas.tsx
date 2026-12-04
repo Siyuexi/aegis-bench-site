@@ -2,6 +2,7 @@ import { clsx } from 'clsx';
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Touch, TouchKind, WorldLayer, WorldNode } from '../../api/types';
+import type { TreeArrangement } from '../../routes/consoleReplay';
 import { ChevronIcon, FitIcon, IconButton, ZoomIcon } from '../../ui/controls';
 import { Hint } from '../../ui/hint';
 import { PlusIcon } from '../../ui/icons';
@@ -41,6 +42,9 @@ interface DrawnLink {
 
 export interface ReplayCanvasProps {
   layers: WorldLayer[];
+
+  /** How the tree layers are arranged */
+  arrangement: TreeArrangement;
   frame: ReplayFrame;
 
   /** The nodes to draw: the frame's or its footprint's, less what folds hold, with a row for each fold group */
@@ -81,7 +85,7 @@ export interface ReplayCanvasProps {
  * it again. Zoomed out, the layers that wrap spread over the wider room. Held on its empty room, the canvas pans with
  * the pointer. The zoom is the reader's view, so the address does not carry it.
  */
-export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hidden, touchesByNode, selected, onSelect, onFold, onOpen }: ReplayCanvasProps) {
+export function ReplayCanvas({ layers, arrangement, frame, nodes, groups, parents, folded, hidden, touchesByNode, selected, onSelect, onFold, onOpen }: ReplayCanvasProps) {
   const { t } = useTranslation();
   const [scroller, width] = useWidth<HTMLDivElement>();
   const [zoom, setZoom] = useState(1);
@@ -98,7 +102,7 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
     return group ? foldGroupWidth(group) : nodeWidth(node.label, statusOf(node), parents.has(node.id));
   }, [groups, statusOf, parents]);
   const holds = useCallback((node: WorldNode) => parents.has(node.id), [parents]);
-  const drawing = useMemo(() => layoutBands(layers, nodes, frame.edges, width / zoom, widthOf, holds), [layers, nodes, frame.edges, width, zoom, widthOf, holds]);
+  const drawing = useMemo(() => layoutBands(layers, nodes, frame.edges, width / zoom, widthOf, holds, arrangement), [layers, nodes, frame.edges, width, zoom, widthOf, holds, arrangement]);
   const placed = useMemo(() => drawnNodes(drawing.bands), [drawing]);
   const rects = new Map(placed.map(entry => [entry.node.id, entry]));
   const touched = (id: string) => frame.history.has(id);
@@ -217,7 +221,7 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
       throw new Error('the canvas renders its scroller before it can fit');
     }
     const fits = (scale: number) => {
-      const fitted = layoutBands(layers, nodes, frame.edges, element.clientWidth / scale, widthOf, holds);
+      const fitted = layoutBands(layers, nodes, frame.edges, element.clientWidth / scale, widthOf, holds, arrangement);
       return fitted.width * scale <= element.clientWidth && fitted.height * scale <= element.clientHeight;
     };
     let [low, high] = [FIT_MIN, 1];
@@ -241,7 +245,7 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
     if (fitting) {
       fitStep();
     }
-  }, [fitting, drawn, layers, frame.edges, width]);
+  }, [fitting, drawn, layers, frame.edges, width, arrangement]);
   // The reader pans by holding the main button on the canvas's empty room and dragging; a press on a node or a control
   // is theirs, so a node still opens on a click.
   const pan = useRef<{ pointer: number; x: number; y: number; left: number; top: number } | null>(null);

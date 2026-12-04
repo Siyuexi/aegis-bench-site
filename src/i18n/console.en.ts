@@ -522,6 +522,7 @@ export const consoleEn: ConsoleMessages = {
     open: 'Replay',
     title: 'Replay',
     view: { label: 'View', global: 'Whole world', footprint: 'Footprint' },
+    arrangement: { label: 'Tree layout', tree: 'Tree', tower: 'Tower' },
     layers: 'Layers shown',
     canvas: 'World',
     trajectory: 'Trajectory',

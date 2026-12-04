@@ -123,6 +123,16 @@ export function FitIcon() {
   );
 }
 
+/** A head with its contents indented under it, for a tree laid out as `tree` prints it. */
+export function TreeIcon() {
+  return <Icon data-upright><path d="M2.5 3h5M4.5 3v9.5M4.5 7.5h3M4.5 12.5h3M9.5 7.5h4M9.5 12.5h4" /></Icon>;
+}
+
+/** A head with a column under it and a second head to its right, for a tree laid out as a tower. */
+export function TowerIcon() {
+  return <Icon data-upright><path d="M2.5 3h4M4.5 3v3h7M4.5 6v1.5M11.5 6v1.5M3 9.5h3M3 12.5h3M10 9.5h3M10 12.5h3" /></Icon>;
+}
+
 /** A circle around an i, for the small mark that explains what stands next to it. */
 export function InfoIcon() {
   return <Icon><circle cx="8" cy="8" r="6.25" /><path d="M8 7.25v3.5M8 5v.1" /></Icon>;

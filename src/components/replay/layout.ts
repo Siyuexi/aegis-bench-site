@@ -1,5 +1,6 @@
 import { Graph, layout, type EdgeLabel, type GraphLabel, type NodeLabel } from '@dagrejs/dagre';
 import type { WorldEdge, WorldLayer, WorldLayerShape, WorldNode } from '../../api/types';
+import type { TreeArrangement } from '../../routes/consoleReplay';
 
 /*
  * Where a frame's nodes stand: each layer drawn by the way of its shape, the layers stacked into bands from the top.
@@ -160,6 +161,64 @@ export function bow(from: Rect, to: Rect): string {
   return `M ${x1} ${y1} C ${out} ${y1} ${out} ${y2} ${x2} ${y2}`;
 }
 
+/** The edges between a tree's nodes that are not a parent and its child, whose nesting the guides already show. */
+function treeEdges(placed: Placed[], edges: WorldEdge[]): PlacedEdge[] {
+  const byId = new Map(placed.map(entry => [entry.node.id, entry]));
+  return edges.flatMap(edge => {
+    const [from, to] = [byId.get(edge.from), byId.get(edge.to)];
+    return from && to && from.node.id !== to.node.parent && to.node.id !== from.node.parent ? [{ edge, d: bow(from, to) }] : [];
+  });
+}
+
+/**
+ * A tree as `tree` prints it: every root heading a block of its descendants listed beneath it, indented by depth, the
+ * blocks in one row from left to right, and the roots that hold nothing stacked in a column at the left. A tree may be
+ * as deep as its world, such as directories, files, classes and their methods; the row does not wrap, so a root keeps
+ * its place as the run goes on, and a wide row is the zoom's to fit. A line across layers runs in the lane right of
+ * the block a node stands in.
+ */
+export function layoutTree(nodes: WorldNode[], edges: WorldEdge[], _width: number, widthOf: (node: WorldNode) => number): Placement {
+  const children = childrenOf(nodes);
+  const ids = new Set(nodes.map(node => node.id));
+  const roots = nodes.filter(node => node.parent === undefined || !ids.has(node.parent));
+  const placed: Placed[] = [];
+  const guides: Placement['guides'] = [];
+  const lanes = new Map<string, number>();
+  let [x, height] = [0, 0];
+  const loose = roots.filter(root => !children.has(root.id));
+  if (loose.length > 0) {
+    const columnWidth = Math.max(...loose.map(widthOf));
+    loose.forEach((node, row) => {
+      placed.push({ node, x: 0, y: ROW_PITCH * row, width: widthOf(node), height: NODE_HEIGHT });
+      lanes.set(node.id, columnWidth + BLOCK_GAP / 2);
+    });
+    height = ROW_PITCH * (loose.length - 1) + NODE_HEIGHT;
+    x = columnWidth + BLOCK_GAP;
+  }
+  for (const root of roots.filter(candidate => children.has(candidate.id))) {
+    const block: Placed[] = [{ node: root, x, y: 0, width: widthOf(root), height: NODE_HEIGHT }];
+    // Each child's guide runs down from its elder sibling's, or from its parent, so no two guides overlap.
+    const descend = (parent: Placed, depth: number) => {
+      let from = parent.y + NODE_HEIGHT;
+      for (const child of children.get(parent.node.id) ?? []) {
+        const entry = { node: child, x: x + depth * TREE_INDENT, y: ROW_PITCH * block.length, width: widthOf(child), height: NODE_HEIGHT };
+        block.push(entry);
+        const middle = entry.y + NODE_HEIGHT / 2;
+        guides.push({ key: child.id, d: `M ${parent.x + TREE_GUIDE} ${from} V ${middle} H ${entry.x}` });
+        from = middle;
+        descend(entry, depth + 1);
+      }
+    };
+    descend(block[0], 1);
+    const right = Math.max(...block.map(entry => entry.x + entry.width));
+    block.forEach(entry => lanes.set(entry.node.id, right + BLOCK_GAP / 2));
+    placed.push(...block);
+    height = Math.max(height, ROW_PITCH * (block.length - 1) + NODE_HEIGHT);
+    x = right + BLOCK_GAP;
+  }
+  return { nodes: placed, boxes: [], edges: treeEdges(placed, edges), guides, lanes, height };
+}
+
 /**
  * A tree as a tower: the roots in one row from left to right, and under every parent, past a wider gap, the leaves it
  * holds in a column and the parents it holds in a row to the right of them, each laid out the same way, so the tree
@@ -168,7 +227,7 @@ export function bow(from: Rect, to: Rect): string {
  * the zoom's to fit. A line across layers runs in the lane right of the column a node stands in, which nothing below
  * the node's own row crosses.
  */
-export function layoutTree(nodes: WorldNode[], edges: WorldEdge[], _width: number, widthOf: (node: WorldNode) => number, holds: (node: WorldNode) => boolean): Placement {
+export function layoutTower(nodes: WorldNode[], edges: WorldEdge[], _width: number, widthOf: (node: WorldNode) => number, holds: (node: WorldNode) => boolean): Placement {
   const children = childrenOf(nodes);
   const ids = new Set(nodes.map(node => node.id));
   const roots = nodes.filter(node => node.parent === undefined || !ids.has(node.parent));
@@ -214,12 +273,7 @@ export function layoutTree(nodes: WorldNode[], edges: WorldEdge[], _width: numbe
     height = Math.max(height, block.bottom);
     x = block.right + BLOCK_GAP;
   }
-  const byId = new Map(placed.map(entry => [entry.node.id, entry]));
-  const joined = edges.flatMap(edge => {
-    const [from, to] = [byId.get(edge.from), byId.get(edge.to)];
-    return from && to && from.node.id !== to.node.parent && to.node.id !== from.node.parent ? [{ edge, d: bow(from, to) }] : [];
-  });
-  return { nodes: placed, boxes: [], edges: joined, guides, lanes, height };
+  return { nodes: placed, boxes: [], edges: treeEdges(placed, edges), guides, lanes, height };
 }
 
 /**
@@ -318,11 +372,14 @@ export function layoutGroups(nodes: WorldNode[], edges: WorldEdge[], _width: num
   return { nodes: placed, boxes, edges: inner, guides: [], lanes, height };
 }
 
-/** The way each shape lays out a layer; a benchmark names its layers' shapes, and a new shape needs one more entry here. */
-export const LAYER_LAYOUTS: Record<WorldLayerShape, LayerLayout> = {
-  tree: layoutTree,
+/** The way each shape lays out a layer; a benchmark names its layers' shapes, and a new shape needs one more entry here. A tree is laid out as the reader arranges it. */
+export const LAYER_LAYOUTS: Record<Exclude<WorldLayerShape, 'tree'>, LayerLayout> = {
   graph: layoutGraph,
   groups: layoutGroups,
+};
+export const TREE_LAYOUTS: Record<TreeArrangement, LayerLayout> = {
+  tree: layoutTree,
+  tower: layoutTower,
 };
 
 /** A layer's band: where it starts down the canvas, how tall it is, and its drawing, whose origin is the band's top left inside its head. */
@@ -334,17 +391,18 @@ export interface Band {
   placement: Placement;
 }
 
-/** The layers' bands down the canvas, each laid out by its shape within the canvas's width, and the canvas's whole size. */
-export function layoutBands(layers: WorldLayer[], nodes: WorldNode[], edges: WorldEdge[], width: number, widthOf: (node: WorldNode) => number, holds: (node: WorldNode) => boolean): { bands: Band[]; width: number; height: number } {
+/** The layers' bands down the canvas, each laid out by its shape within the canvas's width, a tree as arranged, and the canvas's whole size. */
+export function layoutBands(layers: WorldLayer[], nodes: WorldNode[], edges: WorldEdge[], width: number, widthOf: (node: WorldNode) => number, holds: (node: WorldNode) => boolean, arrangement: TreeArrangement): { bands: Band[]; width: number; height: number } {
   let top = 0;
   let widest = width;
   const bands = layers.map(layer => {
     const own = nodes.filter(node => node.layer === layer.id);
     const ids = new Set(own.map(node => node.id));
+    const layout = layer.shape === 'tree' ? TREE_LAYOUTS[arrangement] : LAYER_LAYOUTS[layer.shape];
     // A layer with nothing to draw, such as one the run never touched in a footprint, is an empty band; dagre would size it as -Infinity.
     const placement = own.length === 0
       ? { nodes: [], boxes: [], edges: [], guides: [], lanes: new Map<string, number>(), height: 0 }
-      : LAYER_LAYOUTS[layer.shape](own, edges.filter(edge => ids.has(edge.from) && ids.has(edge.to)), width - 2 * CANVAS_MARGIN, widthOf, holds);
+      : layout(own, edges.filter(edge => ids.has(edge.from) && ids.has(edge.to)), width - 2 * CANVAS_MARGIN, widthOf, holds);
     const band = { layer, top, height: BAND_HEAD + placement.height + BAND_FOOT, origin: { x: CANVAS_MARGIN, y: top + BAND_HEAD }, placement };
     widest = Math.max(widest, ...[...placement.nodes, ...placement.boxes].map(entry => 2 * CANVAS_MARGIN + entry.x + entry.width));
     top += band.height;

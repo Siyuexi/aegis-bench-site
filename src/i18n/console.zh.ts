@@ -518,6 +518,7 @@ export const consoleZh = {
     open: '回放',
     title: '回放',
     view: { label: '视图', global: '全局', footprint: '足迹' },
+    arrangement: { label: '树的排法', tree: '树形', tower: '塔形' },
     layers: '显示的层',
     canvas: '世界',
     trajectory: '轨迹',

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState, type CSSProperties } from 'react';
+import { useEffect, useEffectEvent, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useConsoleBenchmark, useConsoleRun, useConsoleRunReplay, useConsoleTrajectories } from '../../../api/consoleClient';
@@ -16,12 +16,13 @@ import { ReplayPlayback } from '../../../components/replay/ReplayPlayback';
 import { ReplayTrajectory } from '../../../components/replay/ReplayTrajectory';
 import { OutcomeBadge } from '../../../components/run/Outcome';
 import { consoleBenchmarkPath } from '../../../routes/console';
-import { REPLAY_VIEWS, parseReplayView, replaySearch, type ReplayView } from '../../../routes/consoleReplay';
+import { REPLAY_VIEWS, TREE_ARRANGEMENTS, parseReplayView, replaySearch, type ReplayView, type TreeArrangement } from '../../../routes/consoleReplay';
 import { consoleRunPath, consoleRunsPath } from '../../../routes/consoleRuns';
 import { consoleTaskPath } from '../../../routes/consoleTasks';
 import { publicRunCounterpartOf } from '../../../routes/publicCounterpart';
 import { FullscreenIcon, IconButton, SegmentedControl, ToggleChip } from '../../../ui/controls';
 import { useFullscreen } from '../../../ui/fullscreen';
+import { TowerIcon, TreeIcon } from '../../../ui/icons';
 import { Breadcrumbs } from '../../../ui/navigation';
 import { ResizeHandle } from '../../../ui/resizer';
 import { useStoredSize } from '../../../ui/storedSize';
@@ -40,6 +41,9 @@ export const PANEL_WIDTH = 420;
 /** No column narrows below this, and the canvas keeps at least this much beside a widened panel. */
 export const COLUMN_MIN = 280;
 export const CANVAS_MIN = 240;
+
+/** The picture each arrangement of a tree is chosen by. */
+const ARRANGEMENT_ICONS: Record<TreeArrangement, ReactNode> = { tree: <TreeIcon />, tower: <TowerIcon /> };
 
 /**
  * A run replayed over its task's world, filling the window: the playback under the head, then the trajectory down the
@@ -189,6 +193,10 @@ export function RunReplayPage() {
             label={t('console.replay.view.label')} choices={REPLAY_VIEWS.map(value => ({ value, label: t(`console.replay.view.${value}`) }))}
             value={view.view} onChange={value => onView({ view: value })}
           />
+          <SegmentedControl
+            label={t('console.replay.arrangement.label')} value={view.arrangement} onChange={value => onView({ arrangement: value })}
+            choices={TREE_ARRANGEMENTS.map(value => ({ value, label: t(`console.replay.arrangement.${value}`), icon: ARRANGEMENT_ICONS[value] }))}
+          />
           <div className={styles.layers} role="group" aria-label={t('console.replay.layers')}>
             {layers.map(layer => {
               const shown = !view.hidden.includes(layer.id);
@@ -224,7 +232,7 @@ export function RunReplayPage() {
           onResize={setTrajectoryWidth} onReset={() => setTrajectoryWidth(TRAJECTORY_WIDTH)}
         />
         <ReplayCanvas
-          layers={shownLayers} frame={drawn} nodes={unfolded.nodes} groups={grouped.groups} parents={new Set(childrenOf(inView).keys())} folded={folded} hidden={unfolded.hidden} touchesByNode={touchesByNode}
+          layers={shownLayers} arrangement={view.arrangement} frame={drawn} nodes={unfolded.nodes} groups={grouped.groups} parents={new Set(childrenOf(inView).keys())} folded={folded} hidden={unfolded.hidden} touchesByNode={touchesByNode}
           selected={view.node} onSelect={onSelect} onFold={id => onView({ folded: toggled(view.folded, id) })} onOpen={key => onView({ opened: [...view.opened, key] })}
         />
         {selected && (

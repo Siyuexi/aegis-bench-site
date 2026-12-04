@@ -184,6 +184,9 @@ export function MoreButton({ label, loading, onClick, className }: { label: stri
 export interface Choice<T extends string> {
   value: T;
   label: string;
+
+  /** A picture that stands for the choice in a segmented control, which then names it by `label` only to assistive technology */
+  icon?: ReactNode;
 }
 
 /** A caption over a run of consecutive choices, such as the stage a few benchmarks belong to; `span` counts the choices. */
@@ -219,7 +222,12 @@ export function SegmentedControl<T extends string>({ label, choices, value, onCh
       {/* The thumb mounts once it has a place, so it appears there instead of sliding in. */}
       {thumb && <span className={styles.thumb} style={{ width: thumb.width, transform: `translateX(${thumb.left}px)` }} aria-hidden="true" />}
       {choices.map(choice => (
-        <button key={choice.value} type="button" value={choice.value} className={styles.segment} aria-pressed={choice.value === value} onClick={() => onChange(choice.value)}>{choice.label}</button>
+        <button
+          key={choice.value} type="button" value={choice.value} className={clsx(styles.segment, choice.icon !== undefined && styles.iconSegment)} aria-pressed={choice.value === value}
+          aria-label={choice.icon === undefined ? undefined : choice.label} onClick={() => onChange(choice.value)}
+        >
+          {choice.icon ?? choice.label}
+        </button>
       ))}
     </div>
   );
