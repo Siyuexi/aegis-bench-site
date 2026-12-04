@@ -9,7 +9,9 @@
  * scaled size, so the scroller scrolls just as far as the zoomed drawing reaches.
  */
 .frame { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-width: 0; min-height: 0; }
-.scroller { position: relative; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.scroller { position: relative; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; cursor: grab; }
+/* The reader holds the canvas's empty room to pan it: the hand closes, and the drag selects no text on the way. */
+.scroller[data-panning] { cursor: grabbing; user-select: none; }
 /* A fitted drawing lies within the room, so fitting shows no scrollbars, which would take room and fit it anew. */
 .scroller[data-fitting] { overflow: hidden; }
 .sizer { overflow: clip; }

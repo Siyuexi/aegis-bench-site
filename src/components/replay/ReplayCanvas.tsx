@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Touch, TouchKind, WorldLayer, WorldNode } from '../../api/types';
 import { ChevronIcon, FitIcon, IconButton, ZoomIcon } from '../../ui/controls';
@@ -78,8 +78,8 @@ export interface ReplayCanvasProps {
  * The canvas opens fitting the whole world to the room, and keeps fitting it step by step, the scale easing from one
  * fit to the next, so a world that grows as the run plays never leaves the view. The reader's own zoom, with the
  * buttons or the wheel while holding Ctrl or ⌘, stops the fitting and keeps the reader's view; pressing the fit starts
- * it again. Zoomed out, the layers that wrap spread over the wider room. The zoom is the reader's view, so the address
- * does not carry it.
+ * it again. Zoomed out, the layers that wrap spread over the wider room. Held on its empty room, the canvas pans with
+ * the pointer. The zoom is the reader's view, so the address does not carry it.
  */
 export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hidden, touchesByNode, selected, onSelect, onFold, onOpen }: ReplayCanvasProps) {
   const { t } = useTranslation();
@@ -242,6 +242,31 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
       fitStep();
     }
   }, [fitting, drawn, layers, frame.edges, width]);
+  // The reader pans by holding the main button on the canvas's empty room and dragging; a press on a node or a control
+  // is theirs, so a node still opens on a click.
+  const pan = useRef<{ pointer: number; x: number; y: number; left: number; top: number } | null>(null);
+  const [panning, setPanning] = useState(false);
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || (event.target instanceof Element && event.target.closest('button, a'))) {
+      return;
+    }
+    const element = event.currentTarget;
+    pan.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, left: element.scrollLeft, top: element.scrollTop };
+    element.setPointerCapture(event.pointerId);
+    setPanning(true);
+  };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const from = pan.current;
+    if (from?.pointer === event.pointerId) {
+      event.currentTarget.scrollTo({ left: from.left - (event.clientX - from.x), top: from.top - (event.clientY - from.y) });
+    }
+  };
+  const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
+    if (pan.current?.pointer === event.pointerId) {
+      pan.current = null;
+      setPanning(false);
+    }
+  };
   const box = (entry: Placed) => {
     const group = groups.get(entry.node.id);
     return group ? <FoldGroupBox key={entry.node.id} entry={entry} group={group} onOpen={onOpen} /> : (
@@ -253,7 +278,10 @@ export function ReplayCanvas({ layers, frame, nodes, groups, parents, folded, hi
   };
   return (
     <div className={styles.frame}>
-      <div ref={scroller} className={styles.scroller} data-fitting={fitting ? '' : undefined} role="region" aria-label={t('console.replay.canvas')}>
+      <div
+        ref={scroller} className={styles.scroller} data-fitting={fitting ? '' : undefined} data-panning={panning ? '' : undefined} role="region" aria-label={t('console.replay.canvas')}
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
+      >
         <div className={styles.sizer} data-fitting={fitting ? '' : undefined} style={{ width: drawing.width * zoom, height: drawing.height * zoom }}>
           <div className={styles.canvas} data-fitting={fitting ? '' : undefined} style={{ width: drawing.width, height: drawing.height, transform: `scale(${zoom})` }}>
             <div className={styles.bands}>
