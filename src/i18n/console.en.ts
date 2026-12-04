@@ -557,6 +557,8 @@ export const consoleEn: ConsoleMessages = {
     resizePanel: 'Resize the side panel',
     collapseTrajectory: 'Collapse the trajectory column',
     expandTrajectory: 'Expand the trajectory column',
+    maximizeTrajectory: 'Widen the trajectory over the canvas',
+    restoreTrajectory: 'Restore the trajectory’s width',
     fullscreen: 'View full screen',
     leaveFullscreen: 'Exit full screen',
     zoom: { label: 'Zoom', out: 'Zoom out', in: 'Zoom in', reset: 'Reset to actual size', fit: 'Zoom to fit the window' },

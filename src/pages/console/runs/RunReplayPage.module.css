@@ -15,9 +15,12 @@
 .body[data-panel] { grid-template-columns: var(--trajectory-width, 25rem) auto minmax(0, 1fr) auto var(--panel-width, 24rem); }
 /* A folded trajectory is a strip with no handle beside it. */
 .body[data-collapsed] > [role="separator"]:nth-child(2) { visibility: hidden; }
-/* A maximized panel takes the canvas's room too. */
-.body[data-maximized] { grid-template-columns: var(--trajectory-width, 25rem) auto 0 0 minmax(0, 1fr); }
-.body[data-maximized] > :nth-child(3), .body[data-maximized] > :nth-child(4) { visibility: hidden; }
+/* A maximized panel takes the canvas's room too, and so does a maximized trajectory, which leaves the panel as wide as it was. */
+.body[data-maximized="panel"] { grid-template-columns: var(--trajectory-width, 25rem) auto 0 0 minmax(0, 1fr); }
+.body[data-maximized="panel"] > :nth-child(3), .body[data-maximized="panel"] > :nth-child(4) { visibility: hidden; }
+.body[data-maximized="trajectory"] { grid-template-columns: minmax(0, 1fr) 0 0; }
+.body[data-maximized="trajectory"][data-panel] { grid-template-columns: minmax(0, 1fr) 0 0 auto var(--panel-width, 24rem); }
+.body[data-maximized="trajectory"] > :nth-child(2), .body[data-maximized="trajectory"] > :nth-child(3) { visibility: hidden; }
 /* On the whole screen the replay lies over the console's bar, and its head keeps only the controls. */
 .page[data-fullscreen] { position: fixed; inset: 0; z-index: 40; height: 100dvh; background: var(--bg-page); }
 .page[data-fullscreen] .head { justify-content: flex-end; padding-block: var(--space-2); }

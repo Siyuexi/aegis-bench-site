@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Touch, TouchKind, TrajectoryStep, WorldEvent, WorldLayer } from '../../api/types';
 import { ArrowIcon, IconButton } from '../../ui/controls';
+import { MaximizeIcon } from '../../ui/icons';
 import { InfoHint } from '../../ui/hint';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../../ui/media';
 import { NodeId } from '../../ui/name';
@@ -16,9 +17,10 @@ import styles from './ReplayTrajectory.module.css';
  * The trajectory beside the world: every step a row as ATIF records it, with a cell per layer for what the step did
  * to it. The current step opens in place to what it did in the record's own words: its calls' arguments, the nodes it
  * touched and the events it caused, each node a way to open it in the panel. The steps still to come are faded.
- * Folded, it is a strip that keeps the current step in sight and opens it again, leaving its room to the world.
+ * Folded, it is a strip that keeps the current step in sight and opens it again, leaving its room to the world;
+ * maximized, it takes the world's room too, for a step with much to read.
  */
-export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, events, current, collapsed, onCollapse, onStep, onSelect }: {
+export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, events, current, collapsed, maximized, onCollapse, onMaximize, onStep, onSelect }: {
   steps: TrajectoryStep[];
 
   /** The name of the agent system the trajectory records, whose tools' arguments are shown as it writes them */
@@ -32,7 +34,9 @@ export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, 
 
   current: number;
   collapsed: boolean;
+  maximized: boolean;
   onCollapse: (collapsed: boolean) => void;
+  onMaximize: (maximized: boolean) => void;
   onStep: (step: number) => void;
   onSelect: (node: string) => void;
 }) {
@@ -68,6 +72,9 @@ export function ReplayTrajectory({ steps, agent, layers, layerTouches, touches, 
         <span className={styles.tools}>
           <span className="t-micro c-faint">{t('console.replay.layerCells.label')}</span>
           <InfoHint label={t('console.replay.layerCells.label')}>{t('console.replay.layerCells.hint', { layers: layers.map(layer => layer.name).join(t('console.replay.layerCells.separator')) })}</InfoHint>
+          <IconButton label={t(maximized ? 'console.replay.restoreTrajectory' : 'console.replay.maximizeTrajectory')} size="small" variant="quiet" onClick={() => onMaximize(!maximized)}>
+            <MaximizeIcon direction={maximized ? 'in' : 'out'} />
+          </IconButton>
           <IconButton label={t('console.replay.collapseTrajectory')} size="small" variant="quiet" onClick={() => onCollapse(true)}><ArrowIcon direction="left" /></IconButton>
         </span>
       </header>

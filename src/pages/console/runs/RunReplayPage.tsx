@@ -44,10 +44,10 @@ export const CANVAS_MIN = 240;
 /**
  * A run replayed over its task's world, filling the window: the playback under the head, then the trajectory down the
  * left, the world's layers beside it and the open node in a side panel. The reader sizes the trajectory and the panel,
- * folds the trajectory to a strip, and lets the panel take the canvas's room; on the whole screen the head keeps only
- * its controls. The step, the view, the hidden layers, the folds, the fold groups the reader opened, the open node and
- * how its panel shows it live in the address; playing moves the step one beat at a time. A node the reader folds stays
- * folded from step to step, until a step touches what it holds.
+ * folds the trajectory to a strip, and lets the trajectory or the panel, one at a time, take the canvas's room; on the
+ * whole screen the head keeps only its controls. The step, the view, the hidden layers, the folds, the fold groups the
+ * reader opened, the open node and how its panel shows it live in the address; playing moves the step one beat at a
+ * time. A node the reader folds stays folded from step to step, until a step touches what it holds.
  */
 export function RunReplayPage() {
   const { t } = useTranslation();
@@ -60,7 +60,8 @@ export function RunReplayPage() {
   const { layers, panel, world, footprint, signals } = useConsoleRunReplay(runId);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<ReplaySpeed>('1');
-  const [maximized, setMaximized] = useState(false);
+  // One of the two columns at a time takes the canvas's room; the other stays as wide as the reader left it.
+  const [maximized, setMaximized] = useState<'trajectory' | 'panel' | undefined>(undefined);
   const [collapsed, setCollapsed] = useState(false);
   const [fullscreen, setFullscreen] = useFullscreen();
   const [keep, setKeep] = useStoredSize(FOLD_KEEP_KEY, FOLD_KEEP, FOLD_KEEP_MIN, FOLD_KEEP_MAX);
@@ -148,6 +149,8 @@ export function RunReplayPage() {
     return node;
   };
   const selected = view.node === undefined ? undefined : nodeOf(view.node);
+  // A panel maximized without a node open is no panel; a folded trajectory takes no room to widen into.
+  const widened = maximized === 'panel' ? (selected ? maximized : undefined) : maximized === 'trajectory' && !collapsed ? maximized : undefined;
   const layerNameOf = (node: WorldNode) => {
     const layer = layers.find(candidate => candidate.id === node.layer);
     if (!layer) {
@@ -208,12 +211,13 @@ export function RunReplayPage() {
         onPrevious={previous === undefined ? undefined : () => onView({ step: previous })} onNext={next === undefined ? undefined : () => onView({ step: next })}
       />
       <div
-        ref={body} className={styles.body} data-panel={selected ? '' : undefined} data-maximized={selected && maximized ? '' : undefined}
+        ref={body} className={styles.body} data-panel={selected ? '' : undefined} data-maximized={widened}
         data-collapsed={collapsed ? '' : undefined} style={{ '--trajectory-width': collapsed ? 'auto' : `${trajectoryWidth}px`, '--panel-width': `${panelWidth}px` } as CSSProperties}
       >
         <ReplayTrajectory
           steps={trajectory.steps} agent={trajectory.agent.name} layers={shownLayers} layerTouches={layerTouches} current={step} onStep={id => onView({ step: id })} onSelect={onSelect}
           touches={footprint.touches.filter(touch => touch.step === step)} events={events.get(step) ?? []} collapsed={collapsed} onCollapse={setCollapsed}
+          maximized={widened === 'trajectory'} onMaximize={on => setMaximized(on ? 'trajectory' : undefined)}
         />
         <ResizeHandle
           label={t('console.replay.resizeTrajectory')} size={trajectoryWidth} min={COLUMN_MIN} max={Math.max(COLUMN_MIN, bodyWidth / 2)} grows="end"
@@ -236,7 +240,7 @@ export function RunReplayPage() {
               edges={frame.edges.filter(edge => edge.from === selected.id || edge.to === selected.id)}
               members={rooted.filter(node => node.parent === selected.id)}
               firstLine={firstLineOf(selected, frame.nodes)} edit={edited && { ...edited, firstLine: editedNode ? firstLineOf(editedNode, editedNodes) : 1 }}
-              maximized={maximized} onMaximize={setMaximized} onScope={value => onView({ scope: value })}
+              maximized={widened === 'panel'} onMaximize={on => setMaximized(on ? 'panel' : undefined)} onScope={value => onView({ scope: value })}
               fileAddress={selected.taskFile && consoleTaskPath(benchmark.id, run.task.id, { tab: 'files', file: selected.taskFile })}
               onStep={id => onView({ step: id })} onSelect={id => onView({ node: id, scope: undefined })} onClose={() => onView({ node: undefined, scope: undefined })}
             />
